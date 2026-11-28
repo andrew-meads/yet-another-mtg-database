@@ -6,6 +6,7 @@ import { parseSearchQuery } from "@/lib/search/queryBuilder";
 import { NextRequest } from "next/server";
 import { Types } from "mongoose";
 import { getAuthSession } from "@/auth";
+import { folderUpdateOps, parseFolderInput } from "@/lib/server/entityFolders";
 
 /**
  * GET /api/collections/[id]
@@ -42,6 +43,7 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/collecti
       description: collection.description ?? "",
       isActive: collection.isActive ?? false,
       owner: collection.owner.toString(),
+      ...(collection.folder?.length ? { folder: collection.folder } : {}),
       kind: "collection" as const
     };
 
@@ -85,11 +87,13 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/collecti
 interface PatchCollectionBody {
   name?: string;
   description?: string;
+  folder?: unknown;
 }
 
 /**
  * PATCH /api/collections/[id]
- * Updates a collection's name and/or description.
+ * Updates a collection's name, description and/or folder (`null` or `[]`
+ * moves it to the root).
  */
 export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/collections/[id]">) {
   try {
@@ -99,18 +103,28 @@ export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/collec
     const userId = session!.user._id;
 
     const { id } = await ctx.params;
-    const { name, description } = (await request.json()) as PatchCollectionBody;
+    const body = (await request.json()) as PatchCollectionBody;
+    const { name, description } = body;
+    const folder = parseFolderInput(body.folder);
+    if (!folder.ok) return Response.json({ error: folder.error }, { status: 400 });
 
-    const update: Record<string, unknown> = {};
-    if (name !== undefined) update.name = name;
-    if (description !== undefined) update.description = description;
+    const $set: Record<string, unknown> = {};
+    if (name !== undefined) $set.name = name;
+    if (description !== undefined) $set.description = description;
 
-    if (Object.keys(update).length === 0) {
+    if (Object.keys($set).length === 0 && !folder.provided) {
       return Response.json(
-        { error: "No valid fields provided. Allowed fields: name, description" },
+        { error: "No valid fields provided. Allowed fields: name, description, folder" },
         { status: 400 }
       );
     }
+
+    const folderOps = folder.provided ? folderUpdateOps(folder.folder) : {};
+    Object.assign($set, folderOps.$set);
+    const update = {
+      ...(Object.keys($set).length > 0 ? { $set } : {}),
+      ...(folderOps.$unset ? { $unset: folderOps.$unset } : {})
+    };
 
     const collection = await CollectionModel.findOneAndUpdate({ _id: id, owner: userId }, update, {
       returnDocument: "after",

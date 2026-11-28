@@ -14,11 +14,13 @@ import FillDeckDialog from "@/components/my-cards-page/deck-view/FillDeckDialog"
 import ExportDeckDialog from "@/components/my-cards-page/deck-view/ExportDeckDialog";
 import DeckZoomSlider from "@/components/my-cards-page/deck-view/DeckZoomSlider";
 import { NewCollectionDialog } from "@/components/my-cards-page/NewCollectionDialog";
+import { EntityFolderControl } from "@/components/my-cards-page/EntityFolderControl";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Archive, Download, PackagePlus, Pencil, Sparkles, Trash2 } from "lucide-react";
 import { notFound, useRouter } from "next/navigation";
 import { isNotFoundError } from "@/lib/apiError";
+import { FolderPath } from "@/lib/folders";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { DECK_ZOOM_STORAGE_KEY, ZOOM_DEFAULT, clampZoom } from "@/lib/deckZoom";
 
@@ -94,10 +96,23 @@ export default function DeckPage({ params }: PageProps) {
     }
   };
 
+  const handleMoveToFolder = (folder: FolderPath) => {
+    updateDeck.mutate(
+      { deckId: id, folder },
+      { onError: (err) => toast.error("Failed to move deck", { description: err.message }) }
+    );
+  };
+
   return (
     <div className="mx-auto flex h-full flex-col space-y-6">
       <div className="flex shrink-0 items-start justify-between">
-        <div>
+        <div className="min-w-0">
+          <EntityFolderControl
+            folder={deck.folder}
+            entityLabel="deck"
+            onChange={handleMoveToFolder}
+            disabled={updateDeck.isPending}
+          />
           <h2 className="mb-2 flex items-baseline gap-2 text-2xl font-bold">
             {getEntityIcon("deck", "h-6 w-6 self-center")}
             {deck.name}
@@ -208,7 +223,7 @@ export default function DeckPage({ params }: PageProps) {
         open={editOpen}
         onOpenChange={setEditOpen}
         entityLabel="Deck"
-        initialValues={{ name: deck.name, description: deck.description }}
+        initialValues={{ name: deck.name, description: deck.description, folder: deck.folder }}
         onSave={(data) => updateDeck.mutate({ deckId: id, ...data })}
         isSaving={updateDeck.isPending}
       />

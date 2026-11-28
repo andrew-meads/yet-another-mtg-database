@@ -13,11 +13,15 @@ import {
   AlertDialogTitle
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { NewCollectionDialog } from "@/components/my-cards-page/NewCollectionDialog";
+import {
+  EntityFormData,
+  NewCollectionDialog
+} from "@/components/my-cards-page/NewCollectionDialog";
 import { useCreateCollection } from "@/hooks/react-query/useCreateCollection";
 import { useCreateDeck } from "@/hooks/react-query/useCreateDeck";
 import { useRetrieveCollectionSummaries } from "@/hooks/react-query/useRetrieveCollectionSummaries";
 import { useRetrieveDeckSummaries } from "@/hooks/react-query/useRetrieveDeckSummaries";
+import { FolderedEntityList } from "@/components/my-cards-page/FolderedEntityList";
 import { getEntityIcon } from "@/lib/collectionUtils";
 import { formatDeckCardCount } from "@/lib/deckUtils";
 import { HomeIcon } from "lucide-react";
@@ -77,7 +81,7 @@ export default function Page() {
   const collections = collectionsData?.collections ?? [];
   const decks = decksData?.decks ?? [];
 
-  const handleCreate = (data: { name: string; description: string }) => {
+  const handleCreate = (data: EntityFormData) => {
     if (dialogKind === "collection") {
       createCollection.mutate(data, {
         onSuccess: (res) => router.push(`/my-cards/collections/${res.collection._id}`),
@@ -134,17 +138,17 @@ export default function Page() {
             {collections.length === 0 ? (
               <p className="text-muted-foreground text-sm">No collections yet.</p>
             ) : (
-              <ul className="space-y-1">
-                {collections.map((c) => (
+              <FolderedEntityList
+                entities={collections}
+                renderEntity={(c) => (
                   <EntityRow
-                    key={c._id}
                     href={`/my-cards/collections/${c._id}`}
                     name={c.name}
                     description={c.description}
                     cardCount={c.cardCount}
                   />
-                ))}
-              </ul>
+                )}
+              />
             )}
           </div>
 
@@ -155,18 +159,18 @@ export default function Page() {
             {decks.length === 0 ? (
               <p className="text-muted-foreground text-sm">No decks yet.</p>
             ) : (
-              <ul className="space-y-1">
-                {decks.map((d) => (
+              <FolderedEntityList
+                entities={decks}
+                renderEntity={(d) => (
                   <EntityRow
-                    key={d._id}
                     href={`/my-cards/decks/${d._id}`}
                     name={d.name}
                     description={d.description}
                     cardCount={d.cardCount}
                     sideboardCount={d.sideboardCount}
                   />
-                ))}
-              </ul>
+                )}
+              />
             )}
           </div>
         </div>

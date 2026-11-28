@@ -61,9 +61,14 @@ Built with Next.js 16 (App Router + API routes) and MongoDB.
 - **Drag-and-drop organization** — move and copy cards between collections with
   react-dnd.
 - **Pinned collections & decks** — pin collections and decks to the app bar, where they
-  act as drop targets; everything unpinned is a click away in the app bar's **More**
-  menu (pin from there, or click a pinned item's ✕ to unpin it). New collections and
+  act as drop targets. The app bar's **More** menu lists every collection and deck,
+  pinned or not (a filled pin marks the pinned ones; click a pin to toggle it, or a
+  pinned item's ✕ to unpin it). New collections and
   decks start pinned, and the active collection and deck are always pinned.
+- **Folders** — file collections and decks (side by side) into folders, which can nest.
+  Pick or create a folder when creating one, or change it from the folder line above
+  the title on its page. The **More** menu shows each folder as a submenu, and the My Cards
+  page lists collections and decks under collapsible folder headings.
 - **Active collection & active deck** — mark one collection and one deck as "active"
   from the app bar (right-click a pinned collection/deck → **Make active**, or tap its
   star on mobile). The two are independent, and they become the default target for

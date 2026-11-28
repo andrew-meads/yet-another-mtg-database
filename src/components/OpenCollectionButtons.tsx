@@ -15,13 +15,18 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuPortal,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
 import { useOpenEntitiesContext } from "@/context/OpenEntitiesContext";
 import { getEntityIcon, entityHref } from "@/lib/collectionUtils";
 import { OpenEntitySummary } from "@/types/Deck";
-import { X, Star, Pin, PinOff, ChevronDown, CirclePlus } from "lucide-react";
+import { FolderNode, buildFolderTree, compareNames, formatFolderPath } from "@/lib/folders";
+import { X, Star, Pin, PinOff, ChevronDown, CirclePlus, Folder } from "lucide-react";
 import { useEntityButtonDropTarget } from "@/hooks/drag-drop/useEntityButtonDropTarget";
 import { useDragLayer } from "react-dnd";
 import clsx from "clsx";
@@ -29,7 +34,8 @@ import { Separator } from "./ui/separator";
 
 /**
  * Mobile drawer version of the app-bar entities: the pinned collections and
- * decks, then everything else, each row with make-active and pin/unpin buttons.
+ * decks, then everything else, each row with make-active and pin/unpin buttons
+ * and, for an entity in a folder, its folder path beneath the name.
  */
 export function OpenCollectionsList() {
   const { pinnedEntities, unpinnedEntities } = useOpenEntitiesContext();
@@ -73,7 +79,18 @@ function MobileEntityRow({ entity }: { entity: OpenEntitySummary }) {
     >
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <span>{getEntityIcon(entity.kind)}</span>
-        <span className="truncate">{entity.name}</span>
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate">{entity.name}</span>
+          {entity.folder && entity.folder.length > 0 && (
+            <span
+              className="text-muted-foreground flex min-w-0 items-center gap-1 text-xs"
+              data-testid={`mobile-folder-${entity._id}`}
+            >
+              <Folder className="size-3 shrink-0" />
+              <span className="truncate">{formatFolderPath(entity.folder)}</span>
+            </span>
+          )}
+        </span>
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {isActiveEntity ? (
@@ -115,8 +132,8 @@ function MobileEntityRow({ entity }: { entity: OpenEntitySummary }) {
 
 /**
  * Desktop version: pinned collections/decks render inline as drop targets; every
- * other collection and deck lives behind a "More" dropdown (navigable, but not
- * drop targets).
+ * collection and deck — pinned or not — is also listed in a "More" dropdown
+ * (navigable, but not drop targets), where pins can be toggled.
  */
 export default function OpenCollectionButtons() {
   const { pinnedEntities, unpinnedEntities } = useOpenEntitiesContext();
@@ -136,7 +153,7 @@ export default function OpenCollectionButtons() {
           <OpenEntityButton key={entity._id} entity={entity} isDragging={isDragging} />
         ))}
       </div>
-      {unpinnedEntities.length > 0 && <MoreEntitiesMenu entities={unpinnedEntities} />}
+      <MoreEntitiesMenu entities={[...pinnedEntities, ...unpinnedEntities]} />
     </div>
   );
 }
@@ -232,16 +249,20 @@ interface MoreEntitiesMenuProps {
 }
 
 /**
- * Dropdown holding every unpinned collection and deck, grouped by kind. Rows
- * navigate on click and offer an inline pin button. Rows here are intentionally
- * not drop targets — pin an entity to make it a droppable inline button.
+ * Dropdown holding every collection and deck, pinned or not, arranged by
+ * folder: each folder is a submenu (subfolders nest further). Each level lists
+ * folders, then collections, then decks, each alphabetically. Rows navigate on
+ * click and offer an inline pin toggle (a filled pin when already pinned).
+ * Rows here are intentionally not drop targets — pin an entity to make it a
+ * droppable inline button.
  */
 function MoreEntitiesMenu({ entities }: MoreEntitiesMenuProps) {
   const pathname = usePathname();
-  const collections = entities.filter((e) => e.kind === "collection");
-  const decks = entities.filter((e) => e.kind === "deck");
-  // Highlight the trigger when the current page belongs to an unpinned entity.
-  const containsCurrentPage = entities.some((e) => pathname === entityHref(e));
+  const { isPinned } = useOpenEntitiesContext();
+  const tree = buildFolderTree(entities);
+  // Highlight the trigger when the current page belongs to an entity that isn't
+  // inline (a pinned one's own button is highlighted instead).
+  const containsCurrentPage = entities.some((e) => !isPinned(e._id) && pathname === entityHref(e));
 
   return (
     <DropdownMenu>
@@ -258,17 +279,68 @@ function MoreEntitiesMenu({ entities }: MoreEntitiesMenuProps) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-56">
-        <MoreEntitiesGroup label="Collections" entities={collections} />
-        {collections.length > 0 && decks.length > 0 && <DropdownMenuSeparator />}
-        <MoreEntitiesGroup label="Decks" entities={decks} />
+        <FolderMenuContents node={tree} />
       </DropdownMenuContent>
     </DropdownMenu>
   );
 }
 
+const byName = (a: OpenEntitySummary, b: OpenEntitySummary) => compareNames(a.name, b.name);
+
+/**
+ * One level of the More menu: subfolders first, then collections, then decks,
+ * each alphabetically (the folder tree already orders its folders).
+ */
+function FolderMenuContents({ node }: { node: FolderNode<OpenEntitySummary> }) {
+  const collections = node.entities.filter((e) => e.kind === "collection").sort(byName);
+  const decks = node.entities.filter((e) => e.kind === "deck").sort(byName);
+
+  return (
+    <>
+      {node.folders.map((folder) => (
+        <FolderSubmenu key={folder.name} node={folder} />
+      ))}
+      {node.folders.length > 0 && node.entities.length > 0 && <DropdownMenuSeparator />}
+      <MoreEntitiesGroup label="Collections" entities={collections} />
+      {collections.length > 0 && decks.length > 0 && <DropdownMenuSeparator />}
+      <MoreEntitiesGroup label="Decks" entities={decks} />
+    </>
+  );
+}
+
+function containsHref(node: FolderNode<OpenEntitySummary>, href: string): boolean {
+  return (
+    node.entities.some((e) => entityHref(e) === href) ||
+    node.folders.some((f) => containsHref(f, href))
+  );
+}
+
+function FolderSubmenu({ node }: { node: FolderNode<OpenEntitySummary> }) {
+  const pathname = usePathname();
+
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger
+        data-testid={`open-entities-folder-${node.path.join("/")}`}
+        className={clsx(containsHref(node, pathname) && "bg-accent")}
+      >
+        <Folder className="size-4" />
+        <span className="min-w-0 flex-1 truncate">{node.name}</span>
+        <span className="text-muted-foreground text-xs tabular-nums">{node.totalCount}</span>
+      </DropdownMenuSubTrigger>
+      {/* Portalled so the submenu isn't clipped by the (transformed) parent menu. */}
+      <DropdownMenuPortal>
+        <DropdownMenuSubContent className="min-w-56">
+          <FolderMenuContents node={node} />
+        </DropdownMenuSubContent>
+      </DropdownMenuPortal>
+    </DropdownMenuSub>
+  );
+}
+
 function MoreEntitiesGroup({ label, entities }: { label: string; entities: OpenEntitySummary[] }) {
   const pathname = usePathname();
-  const { pinEntity } = useOpenEntitiesContext();
+  const { isPinned, pinEntity, unpinEntity } = useOpenEntitiesContext();
 
   if (entities.length === 0) return null;
 
@@ -277,6 +349,14 @@ function MoreEntitiesGroup({ label, entities }: { label: string; entities: OpenE
       <DropdownMenuLabel className="text-muted-foreground text-xs">{label}</DropdownMenuLabel>
       {entities.map((entity) => {
         const href = entityHref(entity);
+        const pinned = isPinned(entity._id);
+        // The active entity is always pinned, so its pin can't be toggled off.
+        const isActiveEntity = entity.isActive === true;
+        const pinLabel = isActiveEntity
+          ? `${entity.name} is active and always pinned`
+          : pinned
+            ? `Unpin ${entity.name}`
+            : `Pin ${entity.name}`;
         return (
           <div
             key={entity._id}
@@ -296,13 +376,17 @@ function MoreEntitiesGroup({ label, entities }: { label: string; entities: OpenE
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                pinEntity(entity);
+                if (pinned) unpinEntity(entity._id);
+                else pinEntity(entity);
               }}
-              className="hover:bg-accent rounded-sm p-1.5 transition-colors"
-              aria-label={`Pin ${entity.name}`}
+              disabled={isActiveEntity}
+              className="hover:bg-accent rounded-sm p-1.5 transition-colors disabled:pointer-events-none disabled:opacity-50"
+              aria-label={pinLabel}
+              aria-pressed={pinned}
+              title={pinLabel}
               data-testid={`pin-toggle-${entity._id}`}
             >
-              <Pin className="size-3.5" />
+              <Pin className={clsx("size-3.5", pinned && "fill-current")} />
             </button>
           </div>
         );

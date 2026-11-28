@@ -26,8 +26,16 @@ Provider in `src/context/QueryProvider.tsx`; all providers composed in
   `src/lib/selectedCopies.ts`) and card-locations rows pass their copies.
 - **`OpenEntitiesContext`** — tracks which collections **and** decks are pinned to the app
   bar. There is no "open" state: every collection/deck is either **pinned** (inline in the
-  app bar as a drop target, its x button unpins) or **unpinned** (listed, grouped by kind, in
-  the app bar's "More" menu). Its `{ id, kind }` refs are server-synced via
+  app bar as a drop target, its x button unpins) or **unpinned**. The app bar's "More" menu
+  lists **every** collection and deck, pinned or not, arranged by
+  [folder](data-model.md#folders): each folder is a submenu (subfolders nest further), and
+  each level lists its subfolders, then collections, then decks, each alphabetically
+  (`compareNames`: case-insensitive, numeric-aware). Each row has a pin toggle — a filled pin
+  when pinned (click to unpin), disabled for the active collection/deck, which are always
+  pinned. A folder holding the current page is highlighted, and the More trigger is
+  highlighted when the current page is an unpinned entity. The mobile
+  drawer (`OpenCollectionsList`) keeps its flat pinned / "Not pinned" lists and shows each
+  foldered entity's path beneath its name. Its `{ id, kind }` refs are server-synced via
   `useServerSetting("pinnedEntities", …)`, seeded once from the pinned entries of the legacy
   `openEntities` section (`migrate`) and union-merged with pins made while the settings query
   was in flight. Exposes `pinnedEntities` (active collection, active deck, then pin order) /

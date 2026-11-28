@@ -8,10 +8,13 @@ import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { getEntityIcon, collectionSearchStorageKey } from "@/lib/collectionUtils";
 import CollectionTable from "@/components/my-cards-page/collection-view/CollectionTable";
 import { NewCollectionDialog } from "@/components/my-cards-page/NewCollectionDialog";
+import { EntityFolderControl } from "@/components/my-cards-page/EntityFolderControl";
 import { Button } from "@/components/ui/button";
 import { Pencil, Trash2 } from "lucide-react";
 import { notFound, useRouter } from "next/navigation";
 import { isNotFoundError } from "@/lib/apiError";
+import { FolderPath } from "@/lib/folders";
+import { toast } from "sonner";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -57,10 +60,25 @@ function CollectionPageContent({ id }: { id: string }) {
     deleteCollection.mutate(collection._id, { onSuccess: () => router.push("/my-cards") });
   };
 
+  const handleMoveToFolder = (folder: FolderPath) => {
+    updateCollection.mutate(
+      { collectionId: id, folder },
+      {
+        onError: (err) => toast.error("Failed to move collection", { description: err.message })
+      }
+    );
+  };
+
   return (
     <div className="mx-auto flex h-full flex-col space-y-6">
       <div className="flex shrink-0 items-start justify-between">
-        <div>
+        <div className="min-w-0">
+          <EntityFolderControl
+            folder={collection.folder}
+            entityLabel="collection"
+            onChange={handleMoveToFolder}
+            disabled={updateCollection.isPending}
+          />
           <h2 className="mb-2 flex items-center gap-2 text-2xl font-bold">
             {getEntityIcon("collection", "h-6 w-6")}
             {collection.name}
@@ -101,7 +119,11 @@ function CollectionPageContent({ id }: { id: string }) {
         open={editOpen}
         onOpenChange={setEditOpen}
         entityLabel="Collection"
-        initialValues={{ name: collection.name, description: collection.description }}
+        initialValues={{
+          name: collection.name,
+          description: collection.description,
+          folder: collection.folder
+        }}
         onSave={(data) => updateCollection.mutate({ collectionId: id, ...data })}
         isSaving={updateCollection.isPending}
       />

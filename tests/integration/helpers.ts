@@ -64,13 +64,14 @@ export async function seedCard(overrides: Partial<MtgCard> = {}) {
 
 export async function seedCollection(
   owner: string,
-  fields: { name?: string; description?: string; isActive?: boolean } = {}
+  fields: { name?: string; description?: string; isActive?: boolean; folder?: string[] } = {}
 ) {
   const coll = await CollectionModel.create({
     name: fields.name ?? "Test Collection",
     description: fields.description ?? "",
     isActive: fields.isActive,
-    owner: new Types.ObjectId(owner)
+    owner: new Types.ObjectId(owner),
+    folder: fields.folder
   });
   return coll._id.toString();
 }
@@ -79,13 +80,14 @@ export async function seedCollection(
 export async function seedDeck(
   owner: string,
   name = "Test Deck",
-  fields: { isActive?: boolean; description?: string } = {}
+  fields: { isActive?: boolean; description?: string; folder?: string[] } = {}
 ) {
   const deck = await DeckModel.create({
     name,
     description: fields.description ?? "",
     isActive: fields.isActive,
     owner: new Types.ObjectId(owner),
+    folder: fields.folder,
     sections: [{ name: "Main", columns: [{ cards: [] }] }]
   });
   return deck;

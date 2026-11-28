@@ -13,17 +13,26 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { FolderPicker } from "@/components/my-cards-page/FolderPicker";
+import { FolderPath, effectiveFolder } from "@/lib/folders";
+
+export interface EntityFormData {
+  name: string;
+  description: string;
+  /** Folder path; `[]` is the root. */
+  folder: FolderPath;
+}
 
 interface NewEntityDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** "Collection" or "Deck" — drives the title and labels. */
   entityLabel: string;
-  onCreate?: (data: { name: string; description: string }) => void;
+  onCreate?: (data: EntityFormData) => void;
   isCreating?: boolean;
   /** When provided, activates edit mode: pre-populates the form and calls onSave on submit. */
-  initialValues?: { name: string; description: string };
-  onSave?: (data: { name: string; description: string }) => void;
+  initialValues?: { name: string; description: string; folder?: FolderPath };
+  onSave?: (data: EntityFormData) => void;
   isSaving?: boolean;
 }
 
@@ -40,6 +49,7 @@ export function NewCollectionDialog({
   const isEditMode = !!initialValues;
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [folder, setFolder] = useState<FolderPath>([]);
 
   // Sync the form to the `open` prop as it changes, without an effect: in edit mode
   // seed the fields from initialValues when opening; in create mode clear them on close.
@@ -51,23 +61,29 @@ export function NewCollectionDialog({
       if (isEditMode) {
         setName(initialValues.name);
         setDescription(initialValues.description);
+        setFolder(effectiveFolder(initialValues.folder));
       }
       // In create mode, leave fields empty (they were reset on close)
     } else if (!isEditMode) {
-      setName("");
-      setDescription("");
+      resetFields();
     }
+  }
+
+  function resetFields() {
+    setName("");
+    setDescription("");
+    setFolder([]);
   }
 
   const handleSubmit = () => {
     if (!name.trim()) return;
+    const data = { name: name.trim(), description: description.trim(), folder };
     if (isEditMode) {
-      onSave?.({ name: name.trim(), description: description.trim() });
+      onSave?.(data);
       onOpenChange(false);
     } else {
-      onCreate?.({ name: name.trim(), description: description.trim() });
-      setName("");
-      setDescription("");
+      onCreate?.(data);
+      resetFields();
       onOpenChange(false);
     }
   };
@@ -76,9 +92,9 @@ export function NewCollectionDialog({
     if (isEditMode) {
       setName(initialValues.name);
       setDescription(initialValues.description);
+      setFolder(effectiveFolder(initialValues.folder));
     } else {
-      setName("");
-      setDescription("");
+      resetFields();
     }
     onOpenChange(false);
   };
@@ -120,6 +136,10 @@ export function NewCollectionDialog({
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
             />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="folder">Folder</Label>
+            <FolderPicker id="folder" value={folder} onChange={setFolder} disabled={isPending} />
           </div>
         </div>
         <DialogFooter>

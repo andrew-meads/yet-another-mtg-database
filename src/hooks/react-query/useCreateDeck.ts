@@ -1,12 +1,15 @@
 "use client";
 
 import { Deck } from "@/types/Deck";
+import { FolderPath } from "@/lib/folders";
 import { useMutation, UseMutationResult, useQueryClient } from "@tanstack/react-query";
 import { useOpenEntitiesContext } from "@/context/OpenEntitiesContext";
 
 export interface CreateDeckRequest {
   name: string;
   description: string;
+  /** Folder path; omitted or empty files the deck at the root. */
+  folder?: FolderPath;
 }
 
 export interface CreateDeckResponse {

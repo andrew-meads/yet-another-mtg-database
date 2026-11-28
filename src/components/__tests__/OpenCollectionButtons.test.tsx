@@ -98,7 +98,7 @@ describe("OpenCollectionButtons", () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it("renders pinned entities inline and keeps every other one behind the More menu", async () => {
+  it("renders pinned entities inline, and lists every entity (pinned too) in the More menu", async () => {
     const user = userEvent.setup();
     h.seedRefs = [{ id: "c2", kind: "collection" }];
     renderButtons();
@@ -109,9 +109,77 @@ describe("OpenCollectionButtons", () => {
     expect(screen.queryByTestId("open-entity-d1")).not.toBeInTheDocument();
 
     const more = screen.getByTestId("open-entities-more");
-    expect(more).toHaveTextContent("(1)");
+    expect(more).toHaveTextContent("(3)");
     await user.click(more);
-    expect(await screen.findByTestId("open-entity-menu-d1")).toBeInTheDocument();
+    for (const id of ["c1", "c2", "d1"]) {
+      expect(await screen.findByTestId(`open-entity-menu-${id}`)).toBeInTheDocument();
+    }
+
+    // Pinned rows show a filled pin; the active entity's can't be toggled off.
+    const activePin = screen.getByTestId("pin-toggle-c1");
+    expect(activePin).toHaveAttribute("aria-pressed", "true");
+    expect(activePin).toBeDisabled();
+    expect(activePin.querySelector("svg")).toHaveClass("fill-current");
+    const pinnedPin = screen.getByTestId("pin-toggle-c2");
+    expect(pinnedPin).toHaveAccessibleName("Unpin Binder");
+    expect(pinnedPin.querySelector("svg")).toHaveClass("fill-current");
+    const unpinnedPin = screen.getByTestId("pin-toggle-d1");
+    expect(unpinnedPin).toHaveAccessibleName("Pin Burn");
+    expect(unpinnedPin).toHaveAttribute("aria-pressed", "false");
+    expect(unpinnedPin.querySelector("svg")).not.toHaveClass("fill-current");
+  });
+
+  it("unpins from the More menu's filled pin", async () => {
+    const user = userEvent.setup();
+    h.seedRefs = [{ id: "d1", kind: "deck" }];
+    renderButtons();
+    expect(screen.getByTestId("open-entity-d1")).toBeInTheDocument();
+
+    await user.click(screen.getByTestId("open-entities-more"));
+    await user.click(await screen.findByRole("button", { name: "Unpin Burn" }));
+
+    expect(screen.queryByTestId("open-entity-d1")).not.toBeInTheDocument();
+    // Still listed in the (still open) menu, now with an unfilled pin.
+    expect(screen.getByRole("button", { name: "Pin Burn" })).toBeInTheDocument();
+  });
+
+  it("sorts each level: folders, then collections, then decks, each alphabetically", async () => {
+    const user = userEvent.setup();
+    h.state.collections = [
+      { _id: "c1", name: "main", kind: "collection", isActive: true, owner: "o" },
+      { _id: "c2", name: "Binder", kind: "collection", owner: "o" },
+      { _id: "c3", name: "Zed", kind: "collection", owner: "o", folder: ["Folder"] },
+      { _id: "c4", name: "alpha", kind: "collection", owner: "o", folder: ["Folder"] }
+    ];
+    h.state.decks = [
+      { _id: "d1", name: "Deck 10", kind: "deck", owner: "o" },
+      { _id: "d2", name: "deck 2", kind: "deck", owner: "o" },
+      { _id: "d3", name: "Aggro", kind: "deck", owner: "o" },
+      { _id: "d4", name: "Burn", kind: "deck", owner: "o", folder: ["Folder"] },
+      { _id: "d5", name: "Any", kind: "deck", owner: "o", folder: ["Folder"] },
+      { _id: "d6", name: "x", kind: "deck", owner: "o", folder: ["b-folder"] },
+      { _id: "d7", name: "y", kind: "deck", owner: "o", folder: ["A-folder"] }
+    ];
+    renderButtons();
+
+    /** Folder triggers and entity rows, in menu order, within `menu`. */
+    const order = (menu: HTMLElement) =>
+      Array.from(
+        menu.querySelectorAll<HTMLElement>(
+          ":scope [data-testid^='open-entities-folder-'], :scope [data-testid^='open-entity-menu-']"
+        )
+      )
+        .filter((el) => el.closest("[role=menu]") === menu)
+        .map((el) => el.dataset.testid!.replace(/^open-entit(y-menu|ies-folder)-/, ""));
+
+    await user.click(screen.getByTestId("open-entities-more"));
+    const root = await screen.findByRole("menu");
+    // Case-insensitive and numeric-aware ("deck 2" before "Deck 10").
+    expect(order(root)).toEqual(["A-folder", "b-folder", "Folder", "c2", "c1", "d3", "d2", "d1"]);
+
+    await user.click(screen.getByTestId("open-entities-folder-Folder"));
+    const sub = (await screen.findAllByRole("menu")).find((m) => m !== root)!;
+    expect(order(sub)).toEqual(["c4", "c3", "d5", "d4"]);
   });
 
   it("groups the More menu by kind", async () => {
@@ -125,13 +193,68 @@ describe("OpenCollectionButtons", () => {
     expect(screen.getByTestId("open-entity-menu-d1")).toBeInTheDocument();
   });
 
-  it("hides the More menu when everything is pinned", () => {
+  it("arranges the More menu by folder, with nested submenus and decks + collections together", async () => {
+    const user = userEvent.setup();
+    h.state.collections.push({
+      _id: "c3",
+      name: "Staples",
+      kind: "collection",
+      owner: "o",
+      folder: ["Commander"]
+    });
+    h.state.decks.push(
+      { _id: "d2", name: "Atraxa", kind: "deck", owner: "o", folder: ["Commander"] },
+      { _id: "d3", name: "Krenko", kind: "deck", owner: "o", folder: ["Commander", "Retired"] },
+      // Pinned: inline in the bar, and still listed in its folder.
+      { _id: "d4", name: "Pinned", kind: "deck", owner: "o", folder: ["Cube"] }
+    );
+    h.seedRefs = [{ id: "d4", kind: "deck" }];
+    renderButtons();
+    expect(screen.getByTestId("open-entity-d4")).toBeInTheDocument();
+
+    await user.click(screen.getByTestId("open-entities-more"));
+    // Root level: folder submenus plus the root-level entities; nothing filed deeper.
+    const commander = await screen.findByTestId("open-entities-folder-Commander");
+    expect(commander).toHaveTextContent("Commander");
+    expect(commander).toHaveTextContent("3");
+    expect(screen.getByTestId("open-entities-folder-Cube")).toHaveTextContent("1");
+    expect(screen.getByTestId("open-entity-menu-c2")).toBeInTheDocument();
+    expect(screen.getByTestId("open-entity-menu-d1")).toBeInTheDocument();
+    expect(screen.queryByTestId("open-entity-menu-d2")).not.toBeInTheDocument();
+
+    // Opening the folder shows its collection and deck, plus the nested subfolder.
+    await user.click(commander);
+    expect(await screen.findByTestId("open-entity-menu-c3")).toBeInTheDocument();
+    expect(screen.getByTestId("open-entity-menu-d2")).toBeInTheDocument();
+    expect(screen.queryByTestId("open-entity-menu-d3")).not.toBeInTheDocument();
+
+    // Nested submenus open from the keyboard too.
+    screen.getByTestId("open-entities-folder-Commander/Retired").focus();
+    await user.keyboard("{ArrowRight}");
+    const krenko = await screen.findByTestId("open-entity-menu-d3");
+    expect(within(krenko).getByRole("menuitem", { name: /Krenko/ })).toHaveAttribute(
+      "href",
+      "/my-cards/decks/d3"
+    );
+  });
+
+  it("highlights the folder holding the current page", async () => {
+    const user = userEvent.setup();
+    h.state.decks.push({ _id: "d2", name: "Atraxa", kind: "deck", owner: "o", folder: ["EDH"] });
+    h.pathname = "/my-cards/decks/d2";
+    renderButtons();
+
+    await user.click(screen.getByTestId("open-entities-more"));
+    expect(await screen.findByTestId("open-entities-folder-EDH")).toHaveClass("bg-accent");
+  });
+
+  it("keeps the More menu when everything is pinned", () => {
     h.seedRefs = [
       { id: "c2", kind: "collection" },
       { id: "d1", kind: "deck" }
     ];
     renderButtons();
-    expect(screen.queryByTestId("open-entities-more")).not.toBeInTheDocument();
+    expect(screen.getByTestId("open-entities-more")).toHaveTextContent("(3)");
   });
 
   it("highlights the More trigger when the current page is an unpinned entity", () => {
@@ -208,7 +331,7 @@ describe("OpenCollectionButtons", () => {
     expect(screen.queryByTestId("open-entity-c2")).not.toBeInTheDocument();
   });
 
-  it("pinning from the More menu moves the entity inline", async () => {
+  it("pinning from the More menu moves the entity inline (and keeps it listed)", async () => {
     const user = userEvent.setup();
     renderButtons();
 
@@ -219,8 +342,9 @@ describe("OpenCollectionButtons", () => {
     const menuRow = await screen.findByTestId("open-entity-menu-d1");
     await user.click(within(menuRow).getByTestId("pin-toggle-d1"));
 
-    // Now rendered inline as a drop target.
+    // Now rendered inline as a drop target, and still in the menu with a filled pin.
     expect(await screen.findByTestId("open-entity-d1")).toBeInTheDocument();
+    expect(within(menuRow).getByRole("button", { name: "Unpin Burn" })).toBeInTheDocument();
   });
 
   it("does not show a drop zone when nothing is being dragged", () => {
@@ -260,6 +384,17 @@ describe("OpenCollectionsList (mobile)", () => {
     const rows = screen.getAllByTestId(/^mobile-entity-/).map((el) => el.dataset.testid);
     expect(rows).toEqual(["mobile-entity-c1", "mobile-entity-d1", "mobile-entity-c2"]);
     expect(screen.getByText("Not pinned")).toBeInTheDocument();
+  });
+
+  it("shows each foldered entity's folder path beneath its name", () => {
+    h.state.decks = [
+      { _id: "d1", name: "Burn", kind: "deck", owner: "o", folder: ["Modern", "Retired"] }
+    ];
+    renderList();
+
+    expect(screen.getByTestId("mobile-folder-d1")).toHaveTextContent("Modern / Retired");
+    // Root-level entities show no folder line.
+    expect(screen.queryByTestId("mobile-folder-c2")).not.toBeInTheDocument();
   });
 
   it("pins and unpins from the row buttons, but never offers unpin for the active entity", async () => {

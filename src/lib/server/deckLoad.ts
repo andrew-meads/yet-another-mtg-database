@@ -37,6 +37,7 @@ export async function loadDeckWithCards(
     description: deck.description ?? "",
     isActive: deck.isActive ?? false,
     owner: String(deck.owner),
+    ...(deck.folder?.length ? { folder: [...deck.folder] } : {}),
     kind: "deck" as const
   };
 

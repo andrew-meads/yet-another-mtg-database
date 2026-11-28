@@ -7,7 +7,7 @@ import { getAuthSession } from "@/auth";
  * GET /api/collections/summaries
  * Lightweight list of the authenticated user's collections.
  *
- * @returns { collections: [{ _id, name, description, kind: "collection", isActive, owner, cardCount }] }
+ * @returns { collections: [{ _id, name, description, kind: "collection", isActive, owner, folder?, cardCount }] }
  */
 export async function GET(_request: NextRequest) {
   try {
@@ -18,7 +18,7 @@ export async function GET(_request: NextRequest) {
 
     const collections = await CollectionModel.find(
       { owner: userId },
-      { _id: 1, name: 1, description: 1, isActive: 1, owner: 1 }
+      { _id: 1, name: 1, description: 1, isActive: 1, owner: 1, folder: 1 }
     )
       .sort({ updatedAt: -1 })
       .lean();

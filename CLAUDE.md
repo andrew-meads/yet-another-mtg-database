@@ -100,6 +100,9 @@ These bite across features. The docs explain the why.
   (`countDeckCards`), and anything listing or counting a deck's cards must respect it.
 - **Finish/condition are optional and absent means the default** (`nonfoil` / `NM`). Read
   through `effectiveFinish` / `effectiveCondition`, persist through `sparseAttributes`.
+- **Collection/deck `folder` is sparse too** (absent = root). Folders are not documents:
+  each entity stores its own folder path (`src/lib/folders.ts`), and a folder exists only
+  while something is filed in it.
 - **Detail responses are slim and deduplicated** (`{ entries, cardData }`). When a component
   reads a new card field, extend both `SLIM_CARD_PROJECTION` and `SlimMtgCard`.
 - **All `/api/*` routes except `/api/auth/*` are gated by the `src/proxy.ts` middleware**

@@ -4,12 +4,13 @@ import { NextRequest } from "next/server";
 import { Types } from "mongoose";
 import { getAuthSession } from "@/auth";
 import { effectiveSectionKind } from "@/lib/deckUtils";
+import { folderCreateFields, parseFolderInput } from "@/lib/server/entityFolders";
 
 /**
  * GET /api/decks
  * Lightweight list of the authenticated user's decks.
  *
- * @returns { decks: [{ _id, name, description, kind: "deck", isActive, owner, cardCount, sideboardCount }] }
+ * @returns { decks: [{ _id, name, description, kind: "deck", isActive, owner, folder?, cardCount, sideboardCount }] }
  *
  * `cardCount` is the main deck: every copy whose deckId points at the deck
  * except those placed in a sideboard or scratch-area section. Sideboard copies
@@ -24,7 +25,7 @@ export async function GET(_request: NextRequest) {
 
     const decks = await DeckModel.find(
       { owner: userId },
-      { _id: 1, name: 1, description: 1, isActive: 1, owner: 1, sections: 1 }
+      { _id: 1, name: 1, description: 1, isActive: 1, owner: 1, folder: 1, sections: 1 }
     )
       .sort({ updatedAt: -1 })
       .lean();
@@ -81,6 +82,7 @@ export async function GET(_request: NextRequest) {
  * Request Body:
  * - name: Deck name (required)
  * - description: Deck description (optional)
+ * - folder: Folder path, e.g. ["Commander"] (optional; null/[]/absent = root)
  */
 export async function POST(request: NextRequest) {
   try {
@@ -89,15 +91,19 @@ export async function POST(request: NextRequest) {
     const session = await getAuthSession();
     const userId = session!.user._id;
 
-    const { name, description } = await request.json();
+    const body = await request.json();
+    const { name, description } = body;
     if (!name) {
       return Response.json({ error: "Name is required" }, { status: 400 });
     }
+    const folder = parseFolderInput(body.folder);
+    if (!folder.ok) return Response.json({ error: folder.error }, { status: 400 });
 
     const deck = await DeckModel.create({
       name,
       description: description ?? "",
       owner: userId,
+      ...(folder.provided ? folderCreateFields(folder.folder) : {}),
       sections: [{ name: "Main", columns: [{ cards: [] }] }]
     });
 

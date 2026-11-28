@@ -102,13 +102,13 @@ action.
 
 ### `Collection` (`src/types/Collection.ts`)
 
-`{ owner, name, description, isActive? }`. No stored card order: membership is purely
+`{ owner, name, description, isActive?, folder? }` (see [Folders](#folders)). No stored card order: membership is purely
 `PhysicalCard.collectionId`, and the collection table groups + sorts deterministically
 client-side.
 
 ### `Deck` (`src/types/Deck.ts`)
 
-`{ owner, name, description, isActive?, sections: [{ name, kind?, columns: [{ cards: ObjectId[] }] }] }`.
+`{ owner, name, description, isActive?, folder?, sections: [{ name, kind?, columns: [{ cards: ObjectId[] }] }] }`.
 A deck is an *arrangement* layered over physical cards that still live in their
 collections: named sections, each with any number of unnamed columns, each an ordered list
 of `PhysicalCard` ids. Sections/columns get auto `_id`s used by the UI/API.
@@ -199,6 +199,51 @@ sign-in); having no active deck is normal. Both are set from the app-bar entity 
 menu / mobile star (`OpenCollectionButtons.tsx` → `setActiveEntity`) and read from
 `OpenEntitiesContext` as `activeCollection` / `activeDeck`.
 
+### Folders
+
+Collections and decks can be filed into folders, which nest. Both kinds share one folder
+tree, so a deck and a collection can sit in the same folder. A folder is **not a document**:
+each entity stores its own `folder` path — the folder names from the root, e.g.
+`["Commander", "Retired"]` — and a folder exists exactly while something is filed in it or
+in a subfolder. "Creating" a folder is just saving an entity with a new path, and moving the
+last entity out makes the folder disappear (there are no empty folders, and nothing to
+rename or delete).
+
+Like a copy's finish/condition, **`folder` is sparse: absent (or empty) means the root**,
+so collections/decks from before folders need no backfill. The schemas declare it with
+`default: undefined` so Mongoose doesn't store `[]`, and reads omit it for root-level
+entities.
+
+- Pure, client-safe helpers in **`src/lib/folders.ts`**: `effectiveFolder`, `folderKey` /
+  `sameFolder` (JSON keys, so a name may contain any character, including `/`),
+  `formatFolderPath` (`"Commander / Retired"`, `"No folder"` for the root),
+  `listFolderPaths` (every folder in use, ancestors included, parents first, alphabetical),
+  `buildFolderTree` (the More menu's tree), and the zod `folderPathSchema` (names trimmed,
+  non-empty, ≤ 100 chars; ≤ 10 levels; `null`/`[]` = root).
+- API: `POST /api/collections`, `POST /api/decks` and both `PATCH [id]` routes accept
+  `folder` (400 on an invalid path). On `PATCH`, `null` or `[]` moves the entity to the root
+  (`$unset`), and an omitted `folder` leaves it alone. Parsing and the sparse
+  write ops live in `src/lib/server/entityFolders.ts`. Every read that returns a summary
+  (`GET /api/collections/summaries`, `GET /api/decks`, both `GET [id]` with and without
+  `details`) includes `folder` when set.
+- UI: **`FolderPicker`** (`src/components/my-cards-page/`) is a select over every folder in
+  use (`useEntityFolders`, derived from the two summary queries) plus "No folder", with a
+  "New folder" control that adds a subfolder inside the selected one (Enter adds it without
+  submitting an enclosing form). It is the "Folder" field of the create/edit dialog
+  (`NewCollectionDialog`), and the popover behind **`EntityFolderControl`**, the folder line
+  above a collection/deck page's title, which saves a move immediately. The app bar's
+  "More" menu shows folders as submenus (see [client-state.md](client-state.md)), the
+  mobile drawer shows each foldered entity's path beneath its name, and the My Cards
+  landing page lists collections and decks through **`FolderedEntityList`**: each folder is
+  a collapsible heading (expanded by default, not persisted) with its total count, nested
+  folders indented inside it, and folders listed before that level's entities.
+
+Tests: unit `src/lib/__tests__/folders.test.ts`; integration
+`tests/integration/entityFolders.test.ts`; jsdom `FolderPicker.test.tsx` (+
+`EntityFolderControl`), `NewCollectionDialog.test.tsx`, the folder cases in
+`OpenCollectionButtons.test.tsx` (More menu + mobile drawer) and in the My Cards
+`page.test.tsx`; e2e `e2e/folders.spec.ts`.
+
 ## Write ordering & reconciliation
 
 **No multi-doc transactions** (dev Mongo is a single mongod). Mutations write the
@@ -257,10 +302,11 @@ details payload from ~16 MB to ~5 MB raw.
 
 ## API surface
 
-- `/api/collections` — CRUD + `summaries` + `[id]/isActive`; `GET [id]?details=true`
+- `/api/collections` — CRUD (create/patch accept a `folder`, see [Folders](#folders)) +
+  `summaries` + `[id]/isActive`; `GET [id]?details=true`
   accepts an optional `q` Scryfall search param scoped to that collection (see
   [search-engine.md](search-engine.md)).
-- `/api/decks` — CRUD + `[id]/isActive` + `/sections` (`PATCH { order }` reorders, see
+- `/api/decks` — CRUD (create/patch accept a `folder`) + `[id]/isActive` + `/sections` (`PATCH { order }` reorders, see
   [Reordering sections](#reordering-sections); `/sections/sort`, see
   [Sorting a section](#sorting-a-section)), `/columns`, `/cards` placement ops
   `place|move|remove`, `/archive`, `/fill`, `/export`. `/cards` is batched: the body is

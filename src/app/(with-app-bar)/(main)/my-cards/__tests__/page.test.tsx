@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import MyCardsPage from "@/app/(with-app-bar)/(main)/my-cards/page";
 import type { DeckListSummary } from "@/types/Deck";
 import type { CollectionListSummary } from "@/types/Collection";
@@ -88,6 +89,72 @@ describe("My Cards page", () => {
     expect(main).toHaveAttribute("href", "/my-cards/collections/c1");
     expect(main).toHaveTextContent("Everything I own");
     expect(main).toHaveTextContent("1234 cards");
+  });
+
+  it("groups decks by folder, folders (nested) before root-level decks", () => {
+    mocks.decks = [
+      deck({ _id: "d1", name: "Root Deck" }),
+      deck({ _id: "d2", name: "Atraxa", folder: ["Commander"] }),
+      deck({ _id: "d3", name: "Krenko", folder: ["Commander", "Retired"] })
+    ];
+
+    render(<MyCardsPage />);
+
+    const commander = screen.getByTestId("folder-Commander");
+    expect(commander).toHaveTextContent("Commander");
+    // Counts everything inside, subfolders included.
+    expect(commander).toHaveTextContent("2");
+    expect(commander).toHaveAttribute("aria-expanded", "true");
+
+    const commanderItem = commander.closest("li")!;
+    expect(within(commanderItem).getByRole("link", { name: /Atraxa/ })).toBeInTheDocument();
+    const retired = within(commanderItem).getByTestId("folder-Commander/Retired");
+    expect(within(retired.closest("li")!).getByRole("link", { name: /Krenko/ })).toHaveAttribute(
+      "href",
+      "/my-cards/decks/d3"
+    );
+    // The root-level deck is not inside any folder, and comes after the folders.
+    expect(within(commanderItem).queryByRole("link", { name: /Root Deck/ })).toBeNull();
+    const rootDeck = screen.getByRole("link", { name: /Root Deck/ });
+    expect(
+      commander.compareDocumentPosition(rootDeck) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  it("collapses and expands a folder", async () => {
+    const user = userEvent.setup();
+    mocks.decks = [deck({ _id: "d2", name: "Atraxa", folder: ["Commander"] })];
+
+    render(<MyCardsPage />);
+
+    const commander = screen.getByTestId("folder-Commander");
+    await user.click(commander);
+    expect(commander).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("link", { name: /Atraxa/ })).toBeNull();
+
+    await user.click(commander);
+    expect(screen.getByRole("link", { name: /Atraxa/ })).toBeInTheDocument();
+  });
+
+  it("groups collections by folder too", () => {
+    mocks.collections = [
+      {
+        _id: "c1",
+        name: "Trade Binder",
+        kind: "collection",
+        owner: "owner-1",
+        description: "",
+        cardCount: 5,
+        folder: ["Trade"]
+      }
+    ];
+
+    render(<MyCardsPage />);
+
+    const trade = screen.getByTestId("folder-Trade");
+    expect(
+      within(trade.closest("li")!).getByRole("link", { name: /Trade Binder/ })
+    ).toHaveAttribute("href", "/my-cards/collections/c1");
   });
 
   it("shows empty states when there are no collections or decks", () => {

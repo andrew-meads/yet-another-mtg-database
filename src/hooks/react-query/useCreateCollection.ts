@@ -1,12 +1,15 @@
 "use client";
 
 import { Collection } from "@/types/Collection";
+import { FolderPath } from "@/lib/folders";
 import { useMutation, UseMutationResult, useQueryClient } from "@tanstack/react-query";
 import { useOpenEntitiesContext } from "@/context/OpenEntitiesContext";
 
 export interface CreateCollectionRequest {
   name: string;
   description: string;
+  /** Folder path; omitted or empty files the collection at the root. */
+  folder?: FolderPath;
 }
 
 export interface CreateCollectionResponse {

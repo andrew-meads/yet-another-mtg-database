@@ -1,4 +1,5 @@
 import { DetailedPhysicalCard, DetailedPhysicalCardEntry } from "./PhysicalCard";
+import { FolderPath } from "@/lib/folders";
 
 export interface CollectionSummary {
   _id: string;
@@ -6,6 +7,8 @@ export interface CollectionSummary {
   kind: "collection";
   isActive?: boolean;
   owner: string;
+  /** Folder path from the root; absent (or empty) means the root. See `src/lib/folders.ts`. */
+  folder?: FolderPath;
 }
 
 export interface Collection extends CollectionSummary {

@@ -39,6 +39,8 @@ interface CollectionDoc {
   description: string;
   isActive?: boolean;
   owner: Types.ObjectId;
+  /** Folder path from the root; absent means the root. */
+  folder?: string[];
 }
 
 interface DeckColumnDoc {
@@ -59,6 +61,8 @@ interface DeckDoc {
   description: string;
   isActive?: boolean;
   owner: Types.ObjectId;
+  /** Folder path from the root; absent means the root. */
+  folder?: string[];
   sections: DeckSectionDoc[];
 }
 
@@ -287,7 +291,10 @@ const collectionSchema = new Schema<CollectionDoc>(
     name: { type: String, required: true },
     description: { type: String, required: false, default: "" },
     isActive: Boolean,
-    owner: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true }
+    owner: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    // Sparse folder path (see src/lib/folders.ts): `default: undefined` stops
+    // Mongoose storing an empty array, so root-level collections store nothing.
+    folder: { type: [String], default: undefined }
   },
   { strict: true, timestamps: true }
 );
@@ -313,6 +320,8 @@ const deckSchema = new Schema<DeckDoc>(
     description: { type: String, required: false, default: "" },
     isActive: Boolean,
     owner: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    // Sparse folder path, as on collections.
+    folder: { type: [String], default: undefined },
     sections: [deckSectionSchema]
   },
   { strict: true, timestamps: true }

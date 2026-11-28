@@ -4,6 +4,7 @@ import { loadDeckWithCards } from "@/lib/server/deckLoad";
 import { NextRequest } from "next/server";
 import { Types } from "mongoose";
 import { getAuthSession } from "@/auth";
+import { folderUpdateOps, parseFolderInput } from "@/lib/server/entityFolders";
 
 /**
  * GET /api/decks/[id]
@@ -40,6 +41,7 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/decks/[i
           description: deck.description ?? "",
           isActive: deck.isActive ?? false,
           owner: String(deck.owner),
+          ...(deck.folder?.length ? { folder: deck.folder } : {}),
           kind: "deck" as const
         }
       });
@@ -58,7 +60,8 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/decks/[i
 
 /**
  * PATCH /api/decks/[id]
- * Updates a deck's name and/or description.
+ * Updates a deck's name, description and/or folder (`null` or `[]` moves it to
+ * the root).
  */
 export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/decks/[id]">) {
   try {
@@ -68,15 +71,25 @@ export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/decks/
     const userId = session!.user._id;
 
     const { id } = await ctx.params;
-    const { name, description } = await request.json();
+    const body = await request.json();
+    const { name, description } = body;
+    const folder = parseFolderInput(body.folder);
+    if (!folder.ok) return Response.json({ error: folder.error }, { status: 400 });
 
-    const update: Record<string, unknown> = {};
-    if (name !== undefined) update.name = name;
-    if (description !== undefined) update.description = description;
+    const $set: Record<string, unknown> = {};
+    if (name !== undefined) $set.name = name;
+    if (description !== undefined) $set.description = description;
 
-    if (Object.keys(update).length === 0) {
+    if (Object.keys($set).length === 0 && !folder.provided) {
       return Response.json({ error: "No valid fields provided" }, { status: 400 });
     }
+
+    const folderOps = folder.provided ? folderUpdateOps(folder.folder) : {};
+    Object.assign($set, folderOps.$set);
+    const update = {
+      ...(Object.keys($set).length > 0 ? { $set } : {}),
+      ...(folderOps.$unset ? { $unset: folderOps.$unset } : {})
+    };
 
     const deck = await DeckModel.findOneAndUpdate({ _id: id, owner: userId }, update, {
       returnDocument: "after"

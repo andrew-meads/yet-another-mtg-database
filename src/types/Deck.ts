@@ -1,5 +1,6 @@
 import { DetailedPhysicalCard, DetailedPhysicalCardEntry } from "./PhysicalCard";
 import { CollectionSummary } from "./Collection";
+import { FolderPath } from "@/lib/folders";
 
 export interface DeckSummary {
   _id: string;
@@ -7,6 +8,8 @@ export interface DeckSummary {
   kind: "deck";
   isActive?: boolean;
   owner: string;
+  /** Folder path from the root; absent (or empty) means the root. See `src/lib/folders.ts`. */
+  folder?: FolderPath;
 }
 
 export interface Deck extends DeckSummary {
