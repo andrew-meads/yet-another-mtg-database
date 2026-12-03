@@ -25,6 +25,8 @@ export interface MtgCard {
     color_indicator?: string[];
     colors?: string[];
     loyalty?: string;
+    /** Battle defense. */
+    defense?: string;
     mana_cost?: string;
     name: string;
     oracle_text?: string;
@@ -48,6 +50,8 @@ export interface MtgCard {
   color_identity?: string[];
   keywords?: string[];
   loyalty?: string;
+  /** Battle defense. */
+  defense?: string;
   mana_cost?: string;
   name: string;
   oracle_text?: string;
@@ -88,6 +92,13 @@ export interface MtgCard {
    * A `Date` from Mongo, an ISO string once serialized. Absent = never priced.
    */
   prices_updated_at?: Date | string;
+  /**
+   * App-stamped: true on cards imported from a user custom set (see
+   * docs/custom-sets.md). Absent = a Scryfall card. Custom cards must survive
+   * Scryfall imports, so anything that bulk-deletes or bulk-updates cards
+   * filters them out.
+   */
+  custom?: boolean;
 }
 
 /**
@@ -112,6 +123,7 @@ export type SlimMtgCard = Pick<
   | "power"
   | "toughness"
   | "loyalty"
+  | "defense"
   | "set"
   | "set_name"
   | "released_at"
@@ -121,4 +133,5 @@ export type SlimMtgCard = Pick<
   | "card_faces"
   | "prices"
   | "prices_updated_at"
+  | "custom"
 >;

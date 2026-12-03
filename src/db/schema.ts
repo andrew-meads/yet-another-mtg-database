@@ -3,6 +3,7 @@ import { MtgCard } from "@/types/MtgCard";
 import { Tag } from "@/types/Tag";
 import { User } from "@/types/User";
 import { SetSvg } from "@/types/SetSvg";
+import { CustomSet } from "@/types/CustomSet";
 import { CARD_CONDITIONS, CARD_FINISHES, CardCondition, CardFinish } from "@/lib/cardAttributes";
 import { DECK_SECTION_KINDS, DeckSectionKind } from "@/types/Deck";
 
@@ -168,6 +169,7 @@ const cardSchema = new Schema<MtgCard>(
         color_indicator: [String],
         colors: [String],
         loyalty: String,
+        defense: String,
         mana_cost: String,
         name: { type: String, required: true },
         oracle_text: String,
@@ -193,6 +195,7 @@ const cardSchema = new Schema<MtgCard>(
     color_identity: [String],
     keywords: [String],
     loyalty: String,
+    defense: String,
     mana_cost: String,
     name: { type: String, required: true },
     oracle_text: String,
@@ -236,7 +239,10 @@ const cardSchema = new Schema<MtgCard>(
       // Which price source wrote these (absent = Scryfall; never backfilled).
       source: String
     },
-    prices_updated_at: Date
+    prices_updated_at: Date,
+    // Sparse: true only on cards imported from a custom set (absent = Scryfall).
+    // Indexed (sparse) so the custom-card queries stay cheap on a 100k+ collection.
+    custom: { type: Boolean, index: { sparse: true } }
   },
   { strict: true, collection: "cards" }
 );
@@ -336,6 +342,23 @@ export const SetSvgSchema = new Schema<SetSvg>({
   setCode: { type: String, required: true, unique: true },
   svgContent: { type: String, required: true }
 });
+
+// A user-imported custom set's metadata (the cards are `custom: true` docs in
+// `cards` whose `set` is this code). See docs/custom-sets.md.
+interface CustomSetDoc extends Omit<CustomSet, "_id" | "owner"> {
+  owner: Types.ObjectId;
+}
+
+const customSetSchema = new Schema<CustomSetDoc>(
+  {
+    code: { type: String, required: true, unique: true, lowercase: true },
+    name: { type: String, required: true },
+    released_at: { type: String, required: true },
+    owner: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    card_count: { type: Number, required: true, default: 0 }
+  },
+  { strict: true, timestamps: true }
+);
 
 // Rulings cache, one document per card (refreshed wholesale on staleness).
 export const CardRulingSchema = new Schema<CardRulingDoc>(
@@ -459,6 +482,9 @@ export const DeckModel = (mongoose.models.Deck ||
 
 export const SetSvgModel = (mongoose.models.SetSvg ||
   mongoose.model<SetSvg>("SetSvg", SetSvgSchema)) as Model<SetSvg>;
+
+export const CustomSetModel = (mongoose.models.CustomSet ||
+  mongoose.model<CustomSetDoc>("CustomSet", customSetSchema)) as Model<CustomSetDoc>;
 
 export const CardRulingModel = (mongoose.models.CardRuling ||
   mongoose.model<CardRulingDoc>("CardRuling", CardRulingSchema)) as Model<CardRulingDoc>;

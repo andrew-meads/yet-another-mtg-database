@@ -60,6 +60,12 @@ the cards that already existed** from the batch via `applyCardPrices`
 re-import is idempotent for card data (documents are only inserted when missing; use
 `--clear` to replace them) and a refresh for prices.
 
+**Custom-set cards are never touched:** `--clear` deletes only Scryfall cards
+(`clearScryfallCards`, `custom: { $ne: true }`), and the import warns if the bulk data
+contains a set code a custom set already uses. `backfill-release-dates` skips custom cards
+too. Custom sets are imported with `npm run import-custom-sets` or the `/custom-sets` page
+— see [custom-sets.md](custom-sets.md).
+
 ## `backfill-release-dates` (`src/scripts/backfill-release-dates.ts`)
 
 Cards carry a `released_at` ("YYYY-MM-DD") field used for release-date sorting. New

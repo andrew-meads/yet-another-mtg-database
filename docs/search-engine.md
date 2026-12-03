@@ -44,7 +44,8 @@ cross-checks them, and the AI translator's cheat-sheet is generated from them).
 - `produces:` (`$all` on `produced_mana`; `c` = literal `{C}`), `year:`/`date:` (string
   comparisons on `released_at`; bare year = whole year), `is:` (predicates over
   layout/type: dfc, mdfc, transform, split, adventure, flip, meld, vanilla, permanent,
-  spell — `IS_PREDICATE_NAMES`), `ft:`/`flavortext:` (regex-capable flavor-text match).
+  spell, and `custom` for cards from imported custom sets ([custom-sets.md](custom-sets.md))
+  — `IS_PREDICATE_NAMES`), `ft:`/`flavortext:` (regex-capable flavor-text match).
 
 ## Advanced search & the help panel
 

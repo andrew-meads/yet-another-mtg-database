@@ -11,6 +11,7 @@ import {
   renderDeckTxt
 } from "@/lib/deckExport";
 import { renderDeckPdf } from "./deckExportPdf";
+import { fileIdFromUrl, readCustomImageAsJpeg } from "./customSets/customImages";
 
 /**
  * Server-side deck export: the XLSX renderer, Scryfall image fetching for the
@@ -30,12 +31,19 @@ const IMAGE_FETCH_TIMEOUT_MS = 15_000;
 const IMAGE_FETCH_CONCURRENCY = 4;
 
 /**
- * Fetches one Scryfall-hosted card image. Goes through `scryfallFetch` so the
- * request carries the required User-Agent and respects the 10 req/s limit.
- * Never throws — a failed image just renders as a placeholder in the PDF.
+ * Fetches one card image. Scryfall-hosted images go through `scryfallFetch` so
+ * the request carries the required User-Agent and respects the 10 req/s limit;
+ * custom-set images (`/api/custom-images/…`) are read straight from GridFS and
+ * converted to JPEG. Never throws — a failed image just renders as a
+ * placeholder in the PDF.
  */
 export const fetchScryfallImage: ImageFetcher = async (url) => {
   try {
+    const customFileId = fileIdFromUrl(url);
+    if (customFileId) {
+      const jpeg = await readCustomImageAsJpeg(customFileId);
+      return jpeg ? new Uint8Array(jpeg) : undefined;
+    }
     const res = await scryfallFetch(url, { signal: AbortSignal.timeout(IMAGE_FETCH_TIMEOUT_MS) });
     if (!res.ok) return undefined;
     return new Uint8Array(await res.arrayBuffer());

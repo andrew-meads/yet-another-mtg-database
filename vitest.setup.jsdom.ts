@@ -37,9 +37,15 @@ vi.mock("next/image", () => ({
     quality: _quality,
     loader: _loader,
     sizes: _sizes,
+    unoptimized,
     ...rest
   }: any) =>
-    React.createElement("img", { src: typeof src === "string" ? src : "", alt: alt ?? "", ...rest })
+    React.createElement("img", {
+      src: typeof src === "string" ? src : "",
+      alt: alt ?? "",
+      "data-unoptimized": unoptimized ? "true" : undefined,
+      ...rest
+    })
 }));
 
 // ---------------------------------------------------------------------------

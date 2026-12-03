@@ -203,8 +203,8 @@ export const SEARCH_DOC_SECTIONS: DocSection[] = [
       {
         syntax: "is",
         description:
-          "Card-property tests: dfc, mdfc, transform, split, adventure, flip, meld, vanilla (creature with no rules text), permanent, spell.",
-        examples: ["is:mdfc", "is:transform", "is:vanilla", "is:spell"]
+          "Card-property tests: dfc, mdfc, transform, split, adventure, flip, meld, vanilla (creature with no rules text), permanent, spell, custom (a card from one of your imported custom sets).",
+        examples: ["is:mdfc", "is:transform", "is:vanilla", "is:spell", "is:custom"]
       },
       {
         syntax: "exclude",

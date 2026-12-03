@@ -67,6 +67,26 @@ describe("CardArtView image loading", () => {
     );
   });
 
+  it("loads same-origin (custom-set) images unoptimized and Scryfall images optimized", () => {
+    const custom = {
+      id: "custom",
+      name: "Apple Pie",
+      custom: true,
+      image_uris: { large: "/api/custom-images/0123456789abcdef01234567" }
+    } as unknown as SlimMtgCard;
+    const { unmount } = render(
+      <CardArtView card={custom} variant="large" width="100%" height="100%" />
+    );
+    expect(screen.getByRole("img", { name: "Apple Pie" })).toHaveAttribute(
+      "data-unoptimized",
+      "true"
+    );
+    unmount();
+
+    render(<CardArtView card={bolt} variant="large" width="100%" height="100%" />);
+    expect(screen.getByRole("img", { name: "Card bolt" })).not.toHaveAttribute("data-unoptimized");
+  });
+
   it("renders the 'no image' box (no placeholder) for a card without images", () => {
     const noArt = { id: "x", name: "Blank" } as unknown as SlimMtgCard;
     render(<CardArtView card={noArt} variant="large" width="100%" height="100%" />);

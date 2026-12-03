@@ -43,9 +43,11 @@ export const LLM_CARD_PROJECTION = {
   power: 1,
   toughness: 1,
   loyalty: 1,
+  defense: 1,
   rarity: 1,
   set: 1,
   released_at: 1,
+  custom: 1,
   "card_faces.name": 1,
   "card_faces.mana_cost": 1,
   "card_faces.type_line": 1,
@@ -53,6 +55,7 @@ export const LLM_CARD_PROJECTION = {
   "card_faces.power": 1,
   "card_faces.toughness": 1,
   "card_faces.loyalty": 1,
+  "card_faces.defense": 1,
   "card_faces.colors": 1
 } as const;
 
@@ -93,7 +96,9 @@ async function findByNameRegex(
     extraFilter ? { $and: [nameFilter, extraFilter] } : nameFilter,
     LLM_CARD_PROJECTION
   )
-    .sort({ released_at: -1 })
+    // Scryfall printings before custom ones (absent `custom` sorts first), so a
+    // custom card that shares a real card's name never shadows it.
+    .sort({ custom: 1, released_at: -1 })
     .lean();
   return (card as MtgCard | null) ?? null;
 }
@@ -103,7 +108,8 @@ async function findByNameRegex(
  * name, or any face name. An exact match wins; otherwise a relaxed,
  * punctuation-insensitive match is tried ("Ach Hans Run" finds
  * `"Ach! Hans, Run!"`). Newest printing wins so text reflects current oracle
- * wording. Returns null when unknown.
+ * wording, but a Scryfall printing always beats a custom-set card of the same
+ * name. Returns null when unknown.
  */
 export async function findCardByName(name: string): Promise<MtgCard | null> {
   const exact = await findByNameRegex(new RegExp(`^${escapeRegex(name.trim())}$`, "i"));

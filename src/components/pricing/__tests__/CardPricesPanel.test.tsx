@@ -64,6 +64,15 @@ beforeEach(() => {
   h.locations = null;
 });
 
+describe("CardPricesPanel (custom card)", () => {
+  it("says a custom card has no market price and never asks for one", () => {
+    render(<CardPricesPanel card={{ ...card, custom: true }} />);
+    expect(screen.getByText("Custom card: it has no market price.")).toBeInTheDocument();
+    expect(h.requested).toEqual([]);
+    expect(screen.queryByTestId("refresh-price")).not.toBeInTheDocument();
+  });
+});
+
 describe("CardPricesPanel (printing)", () => {
   it("lists one line per quoted finish and the quote's age", () => {
     h.quotes = { "card-1": printingQuote };

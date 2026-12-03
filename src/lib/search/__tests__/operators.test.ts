@@ -277,6 +277,10 @@ describe("isOperator", () => {
     expect(q.type_line.test("Creature — Bear")).toBe(true);
   });
 
+  it("is:custom matches cards from imported custom sets", () => {
+    expect(isOperator.buildQuery("custom", undefined)).toEqual({ custom: true });
+  });
+
   it("returns null for unknown predicates", () => {
     expect(isOperator.buildQuery("banana", undefined)).toBeNull();
   });

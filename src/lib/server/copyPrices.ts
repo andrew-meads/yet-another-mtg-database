@@ -54,8 +54,9 @@ export async function refreshCopyPrices(
   if (copies.length === 0) return { prices: {}, unknown, proxies };
 
   const cardIds = [...new Set(copies.map((c) => c.cardId))];
+  // Copies of custom cards are never priced (no source knows them).
   const cards = (await CardData.find(
-    { id: { $in: cardIds } },
+    { id: { $in: cardIds }, custom: { $ne: true } },
     { _id: 0, id: 1, set: 1, tcgplayer_id: 1, tcgplayer_etched_id: 1 }
   ).lean()) as unknown as SourceCard[];
   const cardById = new Map(cards.map((c) => [c.id, c]));

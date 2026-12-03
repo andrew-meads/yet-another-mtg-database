@@ -22,6 +22,14 @@ export function makeGetRulingsTool(_ctx: ToolContext) {
     execute: safeExecute("getRulings", async ({ cardName }: z.infer<typeof inputSchema>) => {
       const card = await findCardByName(cardName);
       if (!card) return { error: `Unknown card "${cardName}"` };
+      if (card.custom) {
+        return {
+          cardName: card.name,
+          totalRulings: 0,
+          rulings: [],
+          note: "This is a custom card from a user-made set: it has no official rulings. Reason from its rules text."
+        };
+      }
 
       const rulings = await getCardRulings(card.id);
       return {

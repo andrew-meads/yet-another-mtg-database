@@ -16,7 +16,8 @@ The suite (Vitest 4 + Playwright) lives in three Vitest projects plus E2E. Confi
   with MSW or a URL-dispatching `mockFetch`.
 - **`jsdom`** (jsdom) — components, hooks, contexts, and app pages (`src/app/**`) via
   Testing Library + MSW. Global mocks (`next/navigation`, `next/image`, `matchMedia`)
-  in `vitest.setup.jsdom.ts`.
+  in `vitest.setup.jsdom.ts`; the `next/image` mock renders `unoptimized` as
+  `data-unoptimized="true"`.
 
 ## E2E (`e2e/`, Playwright)
 
@@ -26,7 +27,9 @@ The suite (Vitest 4 + Playwright) lives in three Vitest projects plus E2E. Confi
 - `e2e/global-setup.ts` starts a fixed-port in-memory Mongo, seeds a user + an active
   "Main Collection" + cards (every seeded card is stamped with fresh prices so the price
   routes never call Scryfall; the two Grizzly Bears copies carry a per-copy price record),
-  and mints a NextAuth session cookie. No production auth changes are involved.
+  and mints a NextAuth session cookie. No production auth changes are involved. It also
+  seeds one custom-set card (`e2e-apple-pie`, set `aaw`, no image) with its `customsets`
+  and `setsvgs` documents.
 - Specs that need particular entities pinned in the app bar seed them with
   `seedPinnedEntities(page, refs)` from `e2e/pinnedEntities.ts`, which writes the
   `pinnedEntities` settings section through the real `PATCH /api/settings` route using the

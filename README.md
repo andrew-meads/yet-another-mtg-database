@@ -184,6 +184,16 @@ Built with Next.js 16 (App Router + API routes) and MongoDB.
   add/remove/move machinery. Every tool call is shown as
   an activity chip (click to inspect the raw input/result), answers stream in live
   as Markdown. Uses the same OpenAI-compatible endpoint as AI search.
+- **Custom sets** — import your own cards (fan-made sets, gifts, playtest cards) from a
+  JSON data file plus their images on the **Custom sets** page (layers icon in the app
+  bar) or with `npm run import-custom-sets`. The file uses Scryfall's card fields, so any
+  card shape works — split, flip, adventure, transform/MDFC, meld, sagas, battles, colour
+  indicators, hybrid/Phyrexian mana — and mana value, colours and colour identity are
+  derived when left out. A dry run shows exactly what will change before anything is
+  saved; re-importing a set updates its cards in place (your copies stay put). Custom
+  cards then work everywhere — search (`set:<code>`, `is:custom`), collections, decks,
+  exports — and survive every later Scryfall import. See
+  [docs/custom-sets.md](docs/custom-sets.md).
 - **Google sign-in** — NextAuth Google OAuth with a deny-by-default email whitelist.
 
 ## Tech stack
@@ -277,6 +287,7 @@ Copy `.env.example` to `.env` and fill in the values:
 | `npm run init-db` | Import Scryfall bulk card data into MongoDB |
 | `npm run whitelist-user` | Whitelist a user by email so they can sign in |
 | `npm run backfill-release-dates` | One-off upgrade: stamp `released_at` on existing cards from Scryfall's set list (new imports include it natively) |
+| `npm run import-custom-sets` | Dry-run (or, with `--yes`, apply) a custom-set import: `-- <file.json> --owner <email>` |
 
 ### Seeding the database
 
@@ -291,8 +302,10 @@ import doubles as a price refresh:
 npm run init-db -- -f bulk-data/oracle-cards-XXXX.jsonl.gz   # import from a local file
 npm run init-db -- --data-url <url>                           # download + import
 npm run init-db -- --bulk-type oracle_cards                   # fetch today's file for a bulk type
-npm run init-db -- -f <file> --clear                          # wipe cards first
+npm run init-db -- -f <file> --clear                          # wipe Scryfall cards first
 ```
+
+`--clear` only removes Scryfall cards; custom-set cards are always kept.
 
 `--bulk-type` asks Scryfall's bulk-data API for the current download URL of a type
 (`oracle_cards`, `default_cards`, `all_cards`, …), since the file names change daily.

@@ -4,6 +4,7 @@ import { useCallback, createContext, useContext, useMemo } from "react";
 import type { SearchControlsValues } from "@/components/card-search-page/SearchControls";
 import { useInfiniteCardsSearch } from "@/hooks/react-query/useInfiniteCardsSearch";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { SEARCH_PARAMS_STORAGE_KEY } from "./searchParamsStorage";
 import { MtgCard } from "@/types/MtgCard";
 
 /**
@@ -70,7 +71,7 @@ export default function InfiniteScrollSearchResults({
   children
 }: InfiniteScrollSearchResultsProps) {
   const [searchParams, setSearchParams] = useLocalStorage<SearchControlsValues>(
-    "search-panel-params",
+    SEARCH_PARAMS_STORAGE_KEY,
     {
       q: "",
       order: "name",
