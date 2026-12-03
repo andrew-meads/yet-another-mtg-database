@@ -8,6 +8,7 @@ import { Command } from "commander";
 import { Duplex, Readable } from "stream";
 import { SCRYFALL_HEADERS } from "@/lib/scryfall";
 import { createCardStream } from "@/lib/server/scryfallBulkStream";
+import { clearScryfallCards, customSetCodes } from "@/lib/server/clearScryfallCards";
 
 const program = new Command();
 program
@@ -145,10 +146,12 @@ async function resolveBulkDownloadUrl(type: string): Promise<string> {
  * @returns Promise that resolves when all cards have been processed
  */
 async function importCards(pipeline: Duplex) {
+  const customCodes = await customSetCodes();
   return new Promise<void>((resolve, reject) => {
     const BATCH_SIZE = 1000;
     let batch: any[] = [];
     let processedCount = 0;
+    const warnedCodes = new Set<string>();
 
     pipeline
       .on("data", async (data: any) => {
@@ -163,6 +166,15 @@ async function importCards(pipeline: Duplex) {
         // Cards whose type_line is "Card" or "Card // Card" should be skipped.
         if (data.value.type_line === "Card" || data.value.type_line === "Card // Card") {
           return;
+        }
+
+        // A Scryfall set now using a custom set's code would mix the two sets.
+        if (customCodes.has(data.value.set) && !warnedCodes.has(data.value.set)) {
+          warnedCodes.add(data.value.set);
+          console.warn(
+            `WARNING: Scryfall set "${data.value.set}" has the same code as a custom set; ` +
+              "set: searches will return both. See docs/custom-sets.md."
+          );
         }
 
         // Prices are kept on the card document exactly as Scryfall delivers them;
@@ -213,12 +225,14 @@ async function importCards(pipeline: Duplex) {
 }
 
 /**
- * Deletes all existing card documents from the database.
+ * Deletes all existing Scryfall card documents from the database.
  * Used when the --clear flag is specified to start with a clean slate.
+ * Custom-set cards (`custom: true`) are user data, not Scryfall data, and are
+ * always kept — see docs/custom-sets.md.
  */
 async function clearDb() {
-  await CardData.deleteMany({});
-  console.log("Cleared Card database");
+  const deletedCount = await clearScryfallCards();
+  console.log(`Cleared ${deletedCount} Scryfall card(s) (custom-set cards kept)`);
 }
 
 /**

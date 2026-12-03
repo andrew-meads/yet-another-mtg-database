@@ -14,6 +14,7 @@ interface IFace {
   type_line: string;
   flavor_text?: string;
   loyalty?: string;
+  defense?: string;
   power?: string;
   toughness?: string;
 }
@@ -32,6 +33,14 @@ export function CardTextView({ card }: { card: SlimMtgCard }) {
   if (card.oracle_text && card.oracle_text.trim() !== "") oracleTexts.unshift(card.oracle_text);
   return (
     <div className="text-foreground flex flex-col gap-4 text-sm">
+      {card.custom && (
+        <p
+          className="bg-muted text-muted-foreground w-fit rounded-full px-2.5 py-0.5 text-xs"
+          data-testid="custom-card-badge"
+        >
+          Custom card · {card.set_name}
+        </p>
+      )}
       {faces.map((face, index) => (
         <Fragment key={index}>
           <CardFace face={face} />
@@ -49,7 +58,8 @@ export function CardTextView({ card }: { card: SlimMtgCard }) {
  * @param face - The card face object containing name, oracle_text, mana_cost, type_line, and optional flavor_text
  */
 function CardFace({ face }: { face: IFace }) {
-  const rulesText = face.oracle_text.split("\n");
+  // Custom cards may have no rules text at all (e.g. a full-art land with only flavor).
+  const rulesText = face.oracle_text ? face.oracle_text.split("\n") : [];
 
   return (
     <div className="text-foreground">
@@ -77,10 +87,14 @@ function CardFace({ face }: { face: IFace }) {
       )}
 
       {/* Power/Toughness or Loyalty */}
-      {(face.power || face.loyalty) && (
+      {(face.power || face.loyalty || face.defense) && (
         <div className="mt-2 flex justify-end">
           {face.loyalty ? (
             <LoyaltyDisplay loyalty={face.loyalty} />
+          ) : face.defense ? (
+            <div className="text-lg font-bold" title="Defense">
+              {face.defense}
+            </div>
           ) : (
             face.power &&
             face.toughness && (

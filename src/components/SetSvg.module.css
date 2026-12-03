@@ -8,3 +8,8 @@
   fill: var(--set-icon-fill);
   stroke: var(--set-icon-stroke);
 }
+
+/* Generated monogram icons for custom sets without an uploaded symbol. */
+.setIcon svg text {
+  fill: var(--set-icon-fill);
+}

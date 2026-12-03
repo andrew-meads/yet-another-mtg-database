@@ -71,9 +71,10 @@ async function run() {
 
     let totalModified = 0;
     for (const [code, releasedAt] of setDates) {
+      // Custom-set cards carry their own release dates; never touch them.
       const filter = force
-        ? { set: code }
-        : { set: code, released_at: { $exists: false as const } };
+        ? { set: code, custom: { $ne: true } }
+        : { set: code, custom: { $ne: true }, released_at: { $exists: false as const } };
       const { modifiedCount } = await CardData.updateMany(filter, {
         $set: { released_at: releasedAt }
       });

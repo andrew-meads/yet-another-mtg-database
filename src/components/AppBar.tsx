@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { LogIn, LogOut, Camera, Search, FolderOpen, Menu, Settings } from "lucide-react";
+import { LogIn, LogOut, Camera, Search, FolderOpen, Menu, Settings, Layers } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
@@ -93,6 +93,23 @@ export default function AppBar() {
                 <LogIn className="mr-2 size-4" />
                 <span className="hidden sm:inline">Login</span>
               </Button>
+            )}
+            {status === "authenticated" && mounted && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    asChild
+                    variant={pathname === "/custom-sets" ? "default" : "outline"}
+                    size="icon"
+                    className="size-8 sm:size-10"
+                  >
+                    <Link href="/custom-sets" aria-label="Custom sets">
+                      <Layers className="size-4" />
+                    </Link>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Custom sets</TooltipContent>
+              </Tooltip>
             )}
             {status === "authenticated" && mounted && (
               <Tooltip>

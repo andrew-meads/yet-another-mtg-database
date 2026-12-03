@@ -18,7 +18,10 @@ choice.
   writing the results back onto the card documents with a fresh stamp (`buildPriceUpdates`
   bulk ops). Ids we hold **no card for** resolve to all-null `EMPTY_PRICES` with no
   external call; a held card nothing can price is stamped `EMPTY_PRICES` (see the outage
-  rule below) so it isn't re-fetched on every request. `isFresh` accepts a `Date` or ISO
+  rule below) so it isn't re-fetched on every request. **Custom-set cards** are excluded
+  from both lookups (and from per-copy refresh in `copyPrices.ts`): they resolve like
+  unheld ids and no source is ever asked; `CardPricesPanel` says they have no market price
+  ([custom-sets.md](custom-sets.md)). `isFresh` accepts a `Date` or ISO
   string. Test helper: `seedCardPrices(cardId, prices, updatedAt?)`.
 - **Routes** (public read data, gated only by `src/proxy.ts`):
   `POST /api/cards/prices` (body `{ ids: string[] }`, ≤ 500 →

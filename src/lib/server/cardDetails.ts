@@ -40,6 +40,7 @@ export const SLIM_CARD_PROJECTION = {
   power: 1,
   toughness: 1,
   loyalty: 1,
+  defense: 1,
   set: 1,
   set_name: 1,
   released_at: 1,
@@ -56,11 +57,13 @@ export const SLIM_CARD_PROJECTION = {
   "card_faces.power": 1,
   "card_faces.toughness": 1,
   "card_faces.loyalty": 1,
+  "card_faces.defense": 1,
   "card_faces.image_uris.small": 1,
   "card_faces.image_uris.normal": 1,
   "card_faces.image_uris.large": 1,
   prices: 1,
-  prices_updated_at: 1
+  prices_updated_at: 1,
+  custom: 1
 } as const;
 
 export interface DetailedPhysicalCardsResult {

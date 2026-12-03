@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
@@ -104,6 +106,20 @@ export default function SettingsPage() {
       <PricingSettingsSection />
 
       <AiSettingsSection />
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Custom sets</CardTitle>
+          <CardDescription>
+            Import your own cards (a data file plus images) so they work like any other card.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button asChild variant="outline">
+            <Link href="/custom-sets">Manage custom sets</Link>
+          </Button>
+        </CardContent>
+      </Card>
     </div>
   );
 }

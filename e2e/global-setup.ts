@@ -179,6 +179,45 @@ async function globalSetup() {
     })) as never
   );
 
+  // A custom set (docs/custom-sets.md) with one card, as an import would write it
+  // (no image, so no GridFS seeding needed). Used by customSets.spec.ts.
+  await db.collection("cards").insertOne({
+    id: "e2e-apple-pie",
+    name: "Apple Pie",
+    lang: "en",
+    layout: "normal",
+    cmc: 2,
+    colors: [],
+    color_identity: [],
+    mana_cost: "{2}",
+    type_line: "Artifact — Food",
+    oracle_text: "When Apple Pie enters, create a copy of it for each opponent.",
+    flavor_text: "Does this even count as pie?",
+    rarity: "common",
+    set: "aaw",
+    set_name: "Alice and Andrew",
+    collector_number: "25",
+    border_color: "black",
+    image_status: "missing",
+    finishes: ["nonfoil"],
+    released_at: "2026-09-15",
+    custom: true
+  } as never);
+  await db.collection("customsets").insertOne({
+    code: "aaw",
+    name: "Alice and Andrew",
+    released_at: "2026-09-15",
+    owner: userId,
+    card_count: 1,
+    createdAt: new Date(),
+    updatedAt: new Date()
+  });
+  await db.collection("setsvgs").insertOne({
+    setCode: "aaw",
+    svgContent:
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><text x="16" y="16">AAW</text></svg>'
+  });
+
   // A deck with one "Main" section, two columns: column A holds an ordered run of
   // three physical cards; column B is empty. Used by dragDeck.spec.ts to verify
   // that grabbing a card drags it plus every card on top of it.

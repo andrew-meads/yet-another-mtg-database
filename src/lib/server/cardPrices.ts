@@ -146,8 +146,10 @@ export async function getCardPriceQuotes(
   const ids = [...new Set(cardIds)];
   if (ids.length === 0) return {};
 
+  // Custom cards have no market price (and no source knows them): they resolve
+  // like unheld ids, to EMPTY_PRICES with a null stamp, and are never fetched.
   const cards = (await CardData.find(
-    { id: { $in: ids } },
+    { id: { $in: ids }, custom: { $ne: true } },
     SOURCE_CARD_PROJECTION
   ).lean()) as unknown as StoredCard[];
 
@@ -189,7 +191,7 @@ export async function refreshCardPriceQuotes(
   if (ids.length === 0) return {};
 
   const held = (await CardData.find(
-    { id: { $in: ids } },
+    { id: { $in: ids }, custom: { $ne: true } },
     SOURCE_CARD_PROJECTION
   ).lean()) as unknown as StoredCard[];
   const result: Record<string, PriceQuote> = {};

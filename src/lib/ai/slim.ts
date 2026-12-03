@@ -16,6 +16,7 @@ export interface LlmCardFace {
   power?: string;
   toughness?: string;
   loyalty?: string;
+  defense?: string;
   colors?: string[];
 }
 
@@ -33,8 +34,11 @@ export interface LlmCard {
   power?: string;
   toughness?: string;
   loyalty?: string;
+  defense?: string;
   rarity: string;
   set: string;
+  /** True for cards from a user-made custom set (not official Magic cards). */
+  custom?: boolean;
   card_faces?: LlmCardFace[];
   prices?: CardPrices;
 }
@@ -71,8 +75,10 @@ export function slimCardForLlm(card: MtgCard, prices?: CardPrices): LlmCard {
     power: card.power,
     toughness: card.toughness,
     loyalty: card.loyalty,
+    defense: card.defense,
     rarity: card.rarity,
     set: card.set,
+    custom: card.custom || undefined,
     card_faces: card.card_faces?.map((face) =>
       compact({
         name: face.name,
@@ -82,6 +88,7 @@ export function slimCardForLlm(card: MtgCard, prices?: CardPrices): LlmCard {
         power: face.power,
         toughness: face.toughness,
         loyalty: face.loyalty,
+        defense: face.defense,
         colors: face.colors
       })
     ),

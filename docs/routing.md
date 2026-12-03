@@ -13,13 +13,17 @@ App Router with route groups (folders in parentheses don't affect URL paths):
   **distinct** entities with separate detail pages: `/my-cards/collections/[id]`
   (→ `CollectionTable`) and `/my-cards/decks/[id]` (→ `DeckView`). There is no single page
   that toggles between table and deck views.
+- `(with-app-bar)/custom-sets/` — the **Custom sets page** (list, import, delete), laid out
+  like Settings (own auth-gate layout, no two-pane workspace). Reached via the layers icon
+  in `AppBar` and a card on Settings. See [custom-sets.md](custom-sets.md).
 - `/scan` + `/scan/results` — camera capture and recognition results (client-side, uses
   `ScanContext`). See [card-scanning.md](card-scanning.md).
 - `/selected-card` — the mobile full-screen version of the selected-card panel (see
   [client-state.md](client-state.md)).
 - API routes under `app/api/`: `cards` (incl. `cards/prices`, `cards/basic-lands`,
   `cards/locations`), `collections`, `decks`, `physical-cards`, `sets`, `tags`, `scan`,
-  `exchange-rate`, `settings`, `ai`, `auth`.
+  `exchange-rate`, `settings`, `ai`, `auth`, `custom-sets` (incl. `custom-sets/images`,
+  `custom-sets/import`) and `custom-images`.
 
 ## 404 page
 

@@ -37,6 +37,18 @@ import RefreshPriceButton from "./RefreshPriceButton";
  * the quote lands.
  */
 export default function CardPricesPanel({ card }: { card: SlimMtgCard }) {
+  if (card.custom) {
+    return (
+      <section className="mb-4 rounded-md border p-3 text-sm" data-testid="card-prices-panel">
+        <h4 className="mb-1 font-semibold">Prices</h4>
+        <p className="text-muted-foreground">Custom card: it has no market price.</p>
+      </section>
+    );
+  }
+  return <PricedCardPanel card={card} />;
+}
+
+function PricedCardPanel({ card }: { card: SlimMtgCard }) {
   const ids = useMemo(() => [card.id], [card.id]);
   const { quotes } = useCardPriceQuotes(ids);
   const quote = quoteForCard(card, quotes);

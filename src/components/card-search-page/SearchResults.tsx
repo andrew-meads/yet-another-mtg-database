@@ -12,6 +12,7 @@ import {
 import type { SearchControlsValues } from "@/components/card-search-page/SearchControls";
 import { useCardsSearch } from "@/hooks/react-query/useCardsSearch";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { SEARCH_PARAMS_STORAGE_KEY } from "./searchParamsStorage";
 import {
   Pagination,
   PaginationContent,
@@ -91,7 +92,7 @@ const DEFAULT_FILTERS = "lang:en exclude:extras";
  */
 export default function SearchResults({ children }: SearchResultsProps) {
   const [searchParams, setSearchParams] = useLocalStorage<SearchControlsValues>(
-    "search-panel-params",
+    SEARCH_PARAMS_STORAGE_KEY,
     {
       q: "lang:en exclude:extras",
       order: "name",

@@ -31,6 +31,11 @@ Scryfall string `id`, **not** Mongo `_id`. Cards also carry `prices` /
 `prices_updated_at` (see [pricing.md](pricing.md)) and `released_at`
 (see [database-seeding.md](database-seeding.md)).
 
+User-imported **custom-set** cards live in the same collection, flagged with a sparse
+`custom: true` (absent = Scryfall); their set metadata is in `customsets`
+(`CustomSetModel`) and their images in GridFS. They must survive Scryfall imports — see
+[custom-sets.md](custom-sets.md).
+
 ### `PhysicalCard` (`src/types/PhysicalCard.ts`)
 
 One document per physical card copy:

@@ -37,6 +37,7 @@ npm run lint             # ESLint (eslint-config-next)
 npm run init-db          # Import Scryfall bulk card data into MongoDB (see docs/database-seeding.md)
 npm run whitelist-user   # Whitelist a user by email (sign-in is deny-by-default)
 npm run backfill-release-dates # Stamp released_at on cards imported before the field existed
+npm run import-custom-sets -- <file.json> --owner <email> [--yes] # Dry-run (or apply) a custom-set import
 
 npm test                 # Run all Vitest projects (unit + integration + jsdom)
 npm run test:unit        # Pure-logic unit tests
@@ -73,6 +74,7 @@ Copy `.env.example` to `.env` first. The full variable list, with defaults, is i
 | Prices on cards, price sources, per-copy prices, currency | `src/lib/server/cardPrices.ts`, `src/lib/server/priceSources/`, `src/lib/pricing.ts`, `src/components/pricing/` | [docs/pricing.md](docs/pricing.md) |
 | Server-side user settings, AI provider, NL search, deck-advisor chat + tools | `src/lib/server/userSettings.ts`, `src/lib/ai/`, `src/app/api/ai/` | [docs/user-settings-and-ai.md](docs/user-settings-and-ai.md), `AI_ROADMAP.md` |
 | Deck export (txt/csv/xlsx/pdf) | `src/lib/deckExport.ts`, `src/lib/server/deckExport*.ts` | [docs/deck-export.md](docs/deck-export.md) |
+| Custom sets: import format, derivations, GridFS images, import/delete, `/custom-sets` page | `src/lib/customSets/`, `src/lib/server/customSets/`, `src/app/api/custom-sets/`, `src/components/custom-sets/` | [docs/custom-sets.md](docs/custom-sets.md) |
 | Card scanning: proxy + camera/results UI, and the Python scanner backend itself | `src/app/api/scan/`, `src/app/scan/`, `src/components/scan/`, `card-scanner/` | [docs/card-scanning.md](docs/card-scanning.md), [card-scanner/README.md](card-scanner/README.md) |
 | Bulk import, release-date backfill, whitelist script | `src/scripts/`, `src/lib/server/scryfallBulkStream.ts` | [docs/database-seeding.md](docs/database-seeding.md) |
 | Env vars, Scryfall etiquette, User-Agent instrumentation, set icons | `src/lib/scryfall.ts`, `src/instrumentation.ts` | [docs/external-apis.md](docs/external-apis.md) |
@@ -89,6 +91,11 @@ These bite across features. The docs explain the why.
   new field while the old schema silently drops it on write.
 - **Card identity is the Scryfall string `id`, never the Mongo `_id`.** The `CardData`
   model is pinned to the Mongo collection `cards`.
+- **Custom-set cards (`custom: true`) live in `cards` too and must survive Scryfall
+  imports.** Anything that bulk-deletes or bulk-updates cards filters `custom: { $ne: true
+  }`, and price sources are never asked about them. Their ids are deterministic
+  (`customCardId`), so never change its namespace. Their images are GridFS files served from
+  the auth-gated `/api/custom-images/…`, so same-origin images render `unoptimized`.
 - **`PhysicalCard.collectionId` / `deckId` back-refs are the source of truth for
   membership.** A copy is in at most one collection and at most one deck; `collectionId ===
   null` means an *ephemeral* copy that only exists inside its deck and is deleted when it

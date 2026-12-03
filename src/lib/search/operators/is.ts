@@ -22,7 +22,9 @@ const IS_PREDICATES: Record<string, any> = {
     $or: [{ oracle_text: "" }, { oracle_text: { $exists: false } }]
   },
   permanent: { type_line: /artifact|creature|enchantment|land|planeswalker|battle/i },
-  spell: { type_line: /instant|sorcery/i }
+  spell: { type_line: /instant|sorcery/i },
+  /** A card from a user-imported custom set (docs/custom-sets.md). */
+  custom: { custom: true }
 };
 
 /** Exported for docs/tests: the accepted is: values. */

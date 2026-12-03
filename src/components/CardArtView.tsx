@@ -265,6 +265,9 @@ function CardImage({
           loaded ? "opacity-100" : "opacity-0"
         )}
         sizes="(max-width: 640px) 40vw, (max-width: 1024px) 25vw, 286px"
+        // Same-origin images (custom-set cards, /api/custom-images/…) sit behind the
+        // auth proxy, which the Next optimizer can't pass, so they load directly.
+        unoptimized={imageUri.startsWith("/")}
         priority={priority}
         onLoad={() => setLoadedSrc(imageUri)}
         onError={() => setFailedSrc(imageUri)}
