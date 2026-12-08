@@ -18,6 +18,12 @@ import {
   sortGroupRows
 } from "@/components/my-cards-page/collection-view/grouping";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { useSessionStorage } from "@/hooks/useSessionStorage";
+import { usePersistentScroll } from "@/hooks/usePersistentScroll";
+import {
+  collectionHideDeckCardsStorageKey,
+  collectionScrollStorageKey
+} from "@/lib/collectionUtils";
 import { quoteForCard, useCardPriceQuotes } from "@/hooks/react-query/useCardPriceQuotes";
 import { useCurrency } from "@/hooks/useCurrency";
 import { oldestStamp, totalUsd } from "@/lib/pricing";
@@ -54,6 +60,7 @@ export interface CollectionTableProps {
  * second (device-local, persisted) toggle shows a price column — each row's
  * finish-specific Scryfall price in the user's currency — plus the total value
  * of the listed rows in the header. Quotes are only fetched while it is on.
+ * The scroll position and the hide-deck toggle are kept per tab (sessionStorage).
  *
  * Rows have a right-click context menu and keyboard shortcuts (+ / = and d)
  * acting on one existing copy at a time — see `useCollectionRowActions`.
@@ -71,7 +78,10 @@ export default function CollectionTable({
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const [activeQuery, setActiveQuery] = useState(initialQuery ?? "");
-  const [hideDeckCards, setHideDeckCards] = useState(false);
+  const [hideDeckCards, setHideDeckCards] = useSessionStorage(
+    collectionHideDeckCardsStorageKey(collection._id),
+    false
+  );
   const [showPrices, setShowPrices] = useLocalStorage<boolean>("collection-show-prices", false);
 
   const { setSelectedCard } = useCardSelection();
@@ -116,6 +126,11 @@ export default function CollectionTable({
   };
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  // Per-tab scroll memory: coming back to this collection lands where the user left.
+  usePersistentScroll(scrollRef, {
+    storageKey: collectionScrollStorageKey(collection._id),
+    ready: rows.length > 0
+  });
   const { dropRef, isOver } = useCollectionDropTarget(collection._id);
   const { moveOneToCollection, addOneToDeck } = useCollectionRowActions(collection._id);
 

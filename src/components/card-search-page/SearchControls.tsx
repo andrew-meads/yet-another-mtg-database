@@ -65,7 +65,9 @@ export default function SearchControls({
   const [dir, setDir] = useState<"asc" | "desc">(initial?.dir ?? "asc");
   const [pageLen, setPageLen] = useState<number>(initial?.pageLen ?? 100);
   const [owned, setOwned] = useState<boolean>(initial?.owned ?? false);
-  const [useDefaultFilters, setUseDefaultFilters] = useState<boolean>(true);
+  const [useDefaultFilters, setUseDefaultFilters] = useState<boolean>(
+    initial?.useDefaultFilters ?? true
+  );
 
   // Emit changes (`q` is already debounced by CardSearchBar).
   useEffect(() => {

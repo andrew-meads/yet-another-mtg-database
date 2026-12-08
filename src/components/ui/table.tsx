@@ -6,11 +6,14 @@ import { cn } from "@/lib/utils";
 
 interface TableProps extends React.ComponentProps<"table"> {
   stickyHeader?: boolean;
+  /** Ref to the wrapping container (the scroll element when `stickyHeader` is set). */
+  containerRef?: React.Ref<HTMLDivElement>;
 }
 
-function Table({ className, stickyHeader, ...props }: TableProps) {
+function Table({ className, stickyHeader, containerRef, ...props }: TableProps) {
   return (
     <div
+      ref={containerRef}
       data-slot="table-container"
       className={cn(
         "relative w-full",

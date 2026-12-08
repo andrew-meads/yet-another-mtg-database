@@ -14,6 +14,7 @@ import CardPopup from "@/components/CardPopup";
 import CardsTableRow from "@/components/card-search-page/CardsTableRow";
 import NoughtyEasterEgg from "@/components/NoughtyEasterEgg";
 import { isNoughtyQuery } from "@/lib/easterEggs";
+import { usePersistentScroll } from "@/hooks/usePersistentScroll";
 
 /**
  * Props for the CardsTable component
@@ -34,6 +35,16 @@ export interface CardsTableProps {
    * decide whether an empty result should reveal the mascot easter egg.
    */
   query?: string;
+  /**
+   * sessionStorage key to remember the table's scroll position under, so it is
+   * restored when the table is shown again. Omit to not remember it.
+   */
+  scrollStorageKey?: string;
+  /**
+   * Identifies the results shown (e.g. search + page number). The table scrolls back
+   * to the top whenever it changes, and only restores a position saved for the same key.
+   */
+  scrollResetKey?: string;
 }
 
 /**
@@ -47,6 +58,7 @@ export interface CardsTableProps {
  * - Drag and drop support for adding cards to collections
  * - Hover preview popup after 500ms delay
  * - Loading and error states
+ * - Optional scroll memory (`scrollStorageKey`) and scroll-to-top (`scrollResetKey`)
  */
 export default function CardsTable({
   cards,
@@ -54,7 +66,9 @@ export default function CardsTable({
   error,
   maxHeight,
   onCardClicked,
-  query
+  query,
+  scrollStorageKey,
+  scrollResetKey
 }: CardsTableProps) {
   // === EARLY RETURNS FOR SPECIAL STATES ===
   if (error) {
@@ -83,7 +97,15 @@ export default function CardsTable({
     );
   }
 
-  return <InternalCardsTable cards={cards} maxHeight={maxHeight} onCardClicked={onCardClicked} />;
+  return (
+    <InternalCardsTable
+      cards={cards}
+      maxHeight={maxHeight}
+      onCardClicked={onCardClicked}
+      scrollStorageKey={scrollStorageKey}
+      scrollResetKey={scrollResetKey}
+    />
+  );
 }
 
 /**
@@ -96,13 +118,21 @@ interface InternalCardsTableProps {
   maxHeight?: string;
   /** Optional callback when a card is clicked. If not provided, uses CardSelectionContext */
   onCardClicked?: (card: MtgCard) => void;
+  scrollStorageKey?: string;
+  scrollResetKey?: string;
 }
 
 /**
  * Internal table component that handles the actual rendering and logic
  * Separated from CardsTable to avoid violating Rules of Hooks with early returns
  */
-function InternalCardsTable({ cards, maxHeight, onCardClicked }: InternalCardsTableProps) {
+function InternalCardsTable({
+  cards,
+  maxHeight,
+  onCardClicked,
+  scrollStorageKey,
+  scrollResetKey
+}: InternalCardsTableProps) {
   // === STATE MANAGEMENT ===
 
   // Hover preview popup: tracks which card is being hovered and mouse position
@@ -151,6 +181,14 @@ function InternalCardsTable({ cards, maxHeight, onCardClicked }: InternalCardsTa
 
   // Reference to the table container for keyboard focus detection
   const tableRef = useRef<HTMLDivElement>(null);
+
+  // The table's own scroll container (the sticky-header table scrolls internally)
+  const scrollRef = useRef<HTMLDivElement>(null);
+  usePersistentScroll(scrollRef, {
+    storageKey: scrollStorageKey,
+    ready: true, // only rendered once there are cards to show
+    resetKey: scrollResetKey
+  });
 
   // Map of card IDs to row refs for scroll-into-view functionality
   const rowRefsRef = useRef<Map<string, React.RefObject<HTMLTableRowElement | null>>>(new Map());
@@ -344,7 +382,7 @@ function InternalCardsTable({ cards, maxHeight, onCardClicked }: InternalCardsTa
       className={containerClass}
       tabIndex={0} // Make container focusable for keyboard navigation
     >
-      <Table stickyHeader>
+      <Table stickyHeader containerRef={scrollRef}>
         <TableHeader>
           <TableRow>
             <TableHead>Name</TableHead>

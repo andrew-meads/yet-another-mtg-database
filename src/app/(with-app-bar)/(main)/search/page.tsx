@@ -10,9 +10,10 @@ import InfiniteScrollSearchResults, {
 import CardsInfiniteList from "@/components/card-search-page/mobile/CardsInfiniteList";
 import { SearchAddMetaProvider } from "@/context/SearchAddMetaContext";
 import SearchAddMetaInput from "@/components/card-search-page/SearchAddMetaInput";
+import { SEARCH_SCROLL_STORAGE_KEY } from "@/components/card-search-page/searchParamsStorage";
 
 function DesktopSearchPageContent() {
-  const { cards, isLoading, error, searchParams, onSearchChange } = useSearchResults();
+  const { cards, isLoading, error, searchParams, resultsKey, onSearchChange } = useSearchResults();
 
   return (
     <div className="flex h-full flex-col gap-6">
@@ -22,7 +23,14 @@ function DesktopSearchPageContent() {
       <SearchResults.PaginationControls />
 
       <div className="min-h-0 flex-1">
-        <CardsTable cards={cards} isLoading={isLoading} error={error} query={searchParams.q} />
+        <CardsTable
+          cards={cards}
+          isLoading={isLoading}
+          error={error}
+          query={searchParams.q}
+          scrollStorageKey={SEARCH_SCROLL_STORAGE_KEY}
+          scrollResetKey={resultsKey}
+        />
       </div>
 
       <SearchResults.PaginationControls />

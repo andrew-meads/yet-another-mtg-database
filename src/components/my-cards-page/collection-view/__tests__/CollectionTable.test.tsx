@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import type { SlimMtgCard } from "@/types/MtgCard";
 import type { DetailedPhysicalCard } from "@/types/PhysicalCard";
 import type { CollectionWithCards } from "@/types/Collection";
@@ -288,10 +288,38 @@ describe("CollectionTable hide-cards-in-decks toggle", () => {
     expect(toggle).toHaveAttribute("aria-pressed", "false");
   });
 
+  it("remembers the toggle for this collection when the table is shown again", () => {
+    const cards = [makePhysical("p1", bolt), makePhysical("p2", shock, { deckId: "d1" })];
+    renderTable(cards);
+    fireEvent.click(screen.getByLabelText("Hide cards in decks"));
+    cleanup();
+
+    renderTable(cards);
+    expect(screen.getByLabelText("Hide cards in decks")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getAllByTestId("collection-row")).toHaveLength(1);
+    expect(window.sessionStorage.getItem("collection-hide-deck-cards-coll-1")).toBe("true");
+  });
+
   it("explains when the filter hides every row", () => {
     renderTable([makePhysical("p1", bolt, { deckId: "d1", deckName: "Burn" })]);
     fireEvent.click(screen.getByLabelText("Hide cards in decks"));
     expect(screen.getByText("All matching cards are in decks")).toBeInTheDocument();
+  });
+});
+
+describe("CollectionTable scroll memory", () => {
+  it("restores this collection's scroll position when the table is shown again", () => {
+    const cards = [makePhysical("p1", bolt), makePhysical("p2", shock)];
+    renderTable(cards);
+    const scroller = () =>
+      screen.getAllByTestId("collection-row")[0].closest(".overflow-auto, .overflow-y-auto")!;
+    const el = scroller() as HTMLElement;
+    el.scrollTop = 420;
+    fireEvent.scroll(el);
+    cleanup();
+
+    renderTable(cards);
+    expect((scroller() as HTMLElement).scrollTop).toBe(420);
   });
 });
 
