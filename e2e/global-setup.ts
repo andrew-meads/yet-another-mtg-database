@@ -524,6 +524,54 @@ async function globalSetup() {
     updatedAt: new Date()
   });
 
+  // Dedicated deck for moveToSection.spec.ts: one Main card to move, and a sideboard
+  // with two columns (cards go to the bottom of the last one). The spec moves the card
+  // there and back, so it is repeatable.
+  const mtsDeckId = new Types.ObjectId();
+  const mtsMainSectionId = new Types.ObjectId();
+  const mtsSideSectionId = new Types.ObjectId();
+  const mtsMainColId = new Types.ObjectId();
+  const mtsSideLastColId = new Types.ObjectId();
+  const mtsCards = {
+    mover: { _id: new Types.ObjectId(), cardId: "e2e-shivan" },
+    sideFirst: { _id: new Types.ObjectId(), cardId: "e2e-llanowar" },
+    sideLast: { _id: new Types.ObjectId(), cardId: "e2e-llanowar" }
+  };
+  await db.collection("physicalcards").insertMany(
+    Object.values(mtsCards).map((c) => ({
+      ...c,
+      owner: userId,
+      collectionId: null,
+      deckId: mtsDeckId,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    })) as never
+  );
+  await db.collection("decks").insertOne({
+    _id: mtsDeckId,
+    name: "Move To Section Deck",
+    description: "",
+    owner: userId,
+    sections: [
+      {
+        _id: mtsMainSectionId,
+        name: "Main",
+        columns: [{ _id: mtsMainColId, cards: [mtsCards.mover._id] }]
+      },
+      {
+        _id: mtsSideSectionId,
+        name: "Side",
+        kind: "sideboard",
+        columns: [
+          { cards: [mtsCards.sideFirst._id] },
+          { _id: mtsSideLastColId, cards: [mtsCards.sideLast._id] }
+        ]
+      }
+    ],
+    createdAt: new Date(),
+    updatedAt: new Date()
+  });
+
   await mongoose.disconnect();
 
   mkdirSync(dirname(FIXTURES), { recursive: true });
@@ -567,7 +615,13 @@ async function globalSetup() {
         ssLlanowarId: ssCards.llanowar._id.toString(),
         // Section-reorder spec fixtures.
         srDeckId: srDeckId.toString(),
-        srSectionIds: srSectionIds.map((id) => id.toString())
+        srSectionIds: srSectionIds.map((id) => id.toString()),
+        // Move-to-section spec fixtures.
+        mtsDeckId: mtsDeckId.toString(),
+        mtsMainColId: mtsMainColId.toString(),
+        mtsSideLastColId: mtsSideLastColId.toString(),
+        mtsMoverId: mtsCards.mover._id.toString(),
+        mtsSideLastId: mtsCards.sideLast._id.toString()
       },
       null,
       2

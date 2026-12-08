@@ -134,4 +134,69 @@ describe("DeckColumnDragLayer", () => {
     expect(screen.getByText("Main Collection")).toBeInTheDocument();
     expect(screen.getByText("Mono Red")).toBeInTheDocument();
   });
+
+  describe("zoom", () => {
+    function preview() {
+      return screen.getAllByTestId(/^card-art-/)[0].parentElement!.parentElement!;
+    }
+
+    it("sizes a deck-run drag at the deck zoom it was lifted from", () => {
+      reset();
+      activeDrag({
+        origin: { type: "deck", sectionId: "s", columnId: "col", previewScale: 0.5 },
+        physicalCardIds: ["a", "b"],
+        cards: [makeCard("a"), makeCard("b")]
+      });
+      render(React.createElement(DeckColumnDragLayer));
+      // 73×102 cards at 50%, 15px of overlap per extra card.
+      expect(preview()).toHaveStyle({ width: "73px", height: "117px" });
+      expect(screen.getAllByTestId(/^card-art-/)[1].parentElement).toHaveStyle({
+        top: "15px",
+        width: "73px",
+        height: "102px"
+      });
+    });
+
+    it("grows with the deck zoom too", () => {
+      reset();
+      activeDrag({
+        origin: { type: "deck", sectionId: "s", columnId: "col", previewScale: 1.5 },
+        physicalCardIds: ["a"],
+        cards: [makeCard("a")]
+      });
+      render(React.createElement(DeckColumnDragLayer));
+      expect(preview()).toHaveStyle({ width: "219px", height: "306px" });
+    });
+
+    it("keeps a deck drag without a recorded zoom at 100%", () => {
+      reset();
+      activeDrag({
+        origin: { type: "deck", sectionId: "s", columnId: "col" },
+        physicalCardIds: ["a"],
+        cards: [makeCard("a")]
+      });
+      render(React.createElement(DeckColumnDragLayer));
+      expect(preview()).toHaveStyle({ width: "146px", height: "204px" });
+    });
+
+    it("keeps collection-row drags at 100%", () => {
+      reset();
+      activeDrag({ origin: { type: "collection" }, physicalCardIds: ["a", "b"] });
+      render(React.createElement(DeckColumnDragLayer));
+      expect(preview()).toHaveStyle({ width: "146px", height: "234px" });
+    });
+
+    it("drops the membership badges when zoomed too far out, but keeps the count", () => {
+      reset();
+      activeDrag({
+        origin: { type: "deck", sectionId: "s", columnId: "col", previewScale: 0.3 },
+        physicalCardIds: ["a", "b"],
+        cards: [makeCard("a"), makeCard("b")],
+        sourceCollectionName: "Main Collection"
+      });
+      render(React.createElement(DeckColumnDragLayer));
+      expect(screen.queryByText("Main Collection")).not.toBeInTheDocument();
+      expect(screen.getByText("×2")).toBeInTheDocument();
+    });
+  });
 });

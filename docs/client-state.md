@@ -81,6 +81,45 @@ card, the collection price toggle, the selected-card panel's tab, and the deck-e
 - **Panel layout**: `react-resizable-panels` `autoSaveId`s `layout/main-panels` and
   `layout/card-panel`; the selected-card tab under `layout/card-panel-tab`.
 
+## Per-tab view state (sessionStorage)
+
+"Where was I" state that should survive leaving a page and coming back (client navigation
+or a reload), but should not follow the user into a new tab, lives in sessionStorage.
+`useSessionStorage` is the sessionStorage twin of `useLocalStorage` (both wrap
+`useStoredState` in `src/hooks/`), and **`usePersistentScroll(ref, { storageKey, ready,
+resetKey })`** remembers a scroll container's position:
+
+- It saves `{ key, top }` on scroll, but only once it has restored (or been reset), so the
+  clamping scroll events while content loads can't overwrite the saved position.
+- It restores the position the first time `ready` is true, and only if the saved `key`
+  matches the current `resetKey`. A remount onto different results therefore starts at the
+  top.
+- When `resetKey` changes it scrolls to the top and saves `top: 0`.
+
+Users:
+
+- **Card Search (desktop)**: the results page number is `useSessionStorage`
+  (`SEARCH_PAGE_STORAGE_KEY`). The table's scroll uses `SEARCH_SCROLL_STORAGE_KEY`, with
+  `SearchResults`' `resultsKey` (query + sort + page length + owned + page) as the
+  `resetKey`. So changing page or changing the search scrolls the table to the top, while
+  leaving and coming back keeps both the page and the scroll. `SearchControls` re-emits its
+  values on mount, so `onSearchChange` only resets to page 1 when the values actually
+  differ (`sameSearch`). `storeSearchQuery` clears both keys, so links into search open on
+  page 1, at the top. (The table scrolls inside its own `Table` container, reached through
+  the `containerRef` prop, not the window.) The mobile infinite list keeps its own scroll
+  in sessionStorage (`CardsInfiniteList`).
+- **Collection view**: each collection's table scroll (`collection-scroll-<id>`) and its
+  "hide cards in decks" toggle (`collection-hide-deck-cards-<id>`); the keys come from
+  `src/lib/collectionUtils.tsx`. There is no `resetKey`.
+
+The jsdom setup clears sessionStorage after every test.
+
+Tests: jsdom `src/hooks/__tests__/usePersistentScroll.test.tsx`,
+`useSessionStorage.test.ts`, `card-search-page/__tests__/SearchResults.test.tsx` and
+`searchParamsStorage.test.ts`, and the toggle/scroll blocks in `CollectionTable.test.tsx`;
+e2e `e2e/searchPageMemory.spec.ts` (fakes three pages of `/api/cards` results; page change
+scrolls to the top, and the page and scroll survive leaving, coming back, and a reload).
+
 ## Selected-card panel
 
 One shared component, **`src/components/card-details/CardDetailsPanel.tsx`**, renders the
@@ -171,6 +210,18 @@ per copy. Ephemeral cards may only be reordered within their own deck
 the deck view shows each card's collection badge. The collection table is **virtualized**
 with `@tanstack/react-virtual` (no pagination, no manual row reorder).
 
+**Move to section** (no drag): a deck card's right-click menu has a **Move to section**
+submenu that lists the deck's other sections, in display order, with a muted kind label
+for sideboards and scratch areas. The list comes from `DeckSectionTargetsProvider`
+(`deck-view/DeckSectionTargetsContext.tsx`, provided by `DeckView`); outside a provider it
+is empty, and the submenu is hidden when there's no other section. Choosing a section
+moves just that card with `op: "move"`, using the target's last column id and no index,
+so the card lands at the bottom of that column. For a section with no columns,
+`columnId` is omitted and `findOrCreateColumn` makes one on the server. Tests: the
+"move to section" block in `deck-view/__tests__/DeckColumn.test.tsx`; e2e
+`e2e/moveToSection.spec.ts` (its own deck: move to a sideboard's last column, reload, move
+back).
+
 **Section reorder** is a separate, third item type, `DECK_SECTION`
 (`DeckSectionDragItem`), in `useDeckSectionDrag.ts`; it never goes through
 `useDropDispatch`, and no card target accepts it. The section header's grip handle is the
@@ -211,10 +262,14 @@ constants (`CARD_WIDTH`, `CARD_HEIGHT`, `OVERLAP_OFFSET`, `CONTAINER_OFFSET`).
   enlarged past 100%) and are hidden below `OVERLAY_MIN_ZOOM` (40%); the empty-column
   placeholders drop their "Drop here" / "New column" labels below 50%. Above 125% the
   cards load Scryfall's `large` image instead of `normal`.
-- The **drag preview** (`DeckColumnDragLayer`) is global and always drawn at 100%.
+- The **drag preview** (`DeckColumnDragLayer`) is global, outside the provider, so
+  `DeckColumn` records the zoom on the drag item (`origin.previewScale`). The preview is
+  drawn at that size, with the same image variant and the same badge shrink/hide rules.
+  Collection-row drags (no `previewScale`) and search-result drags stay at 100%.
 
 Tests: unit `src/lib/__tests__/deckZoom.test.ts`; jsdom
-`deck-view/__tests__/DeckZoomSlider.test.tsx` and the zoom block in `DeckColumn.test.tsx`;
+`deck-view/__tests__/DeckZoomSlider.test.tsx`, the zoom block in `DeckColumn.test.tsx`, and
+the zoom block in `dnd/__tests__/DeckColumnDragLayer.test.tsx`;
 e2e `e2e/deckZoom.spec.ts` (keyboard ends, pointer snap, persistence across reload, reset).
 
 ## UI toolkit
