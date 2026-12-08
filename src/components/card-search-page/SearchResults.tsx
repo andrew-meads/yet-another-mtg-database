@@ -1,18 +1,11 @@
 "use client";
 
-import {
-  useCallback,
-  useRef,
-  useEffect,
-  useState,
-  createContext,
-  useContext,
-  useMemo
-} from "react";
+import { useCallback, useRef, useEffect, createContext, useContext, useMemo } from "react";
 import type { SearchControlsValues } from "@/components/card-search-page/SearchControls";
 import { useCardsSearch } from "@/hooks/react-query/useCardsSearch";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
-import { SEARCH_PARAMS_STORAGE_KEY } from "./searchParamsStorage";
+import { useSessionStorage } from "@/hooks/useSessionStorage";
+import { SEARCH_PAGE_STORAGE_KEY, SEARCH_PARAMS_STORAGE_KEY } from "./searchParamsStorage";
 import {
   Pagination,
   PaginationContent,
@@ -38,6 +31,11 @@ interface SearchResultsContextValue {
   page: number;
   /** Search parameters */
   searchParams: SearchControlsValues;
+  /**
+   * Changes whenever the visible results do (new search or new page) — the results
+   * table scrolls back to the top when it changes.
+   */
+  resultsKey: string;
   /** Pagination data */
   pagination: {
     page: number;
@@ -78,13 +76,25 @@ export interface SearchResultsProps {
 
 const DEFAULT_FILTERS = "lang:en exclude:extras";
 
+function sameSearch(a: SearchControlsValues, b: SearchControlsValues): boolean {
+  return (
+    a.q === b.q &&
+    a.order === b.order &&
+    a.dir === b.dir &&
+    a.pageLen === b.pageLen &&
+    a.owned === b.owned &&
+    a.useDefaultFilters === b.useDefaultFilters
+  );
+}
+
 /**
  * SearchResults Component
  *
  * Provides search state and logic via context, including:
  * - Search parameters (query, sort order, page length, etc.)
- * - Pagination state and controls
- * - Scroll position preservation across page changes
+ * - Pagination state and controls (the page is kept per tab in sessionStorage, so
+ *   leaving the search page and coming back returns to the same page)
+ * - A `resultsKey` the results table uses to scroll back to the top on a new page
  * - Data fetching via useCardsSearch hook
  *
  * Use the useSearchResults hook to access the context in child components.
@@ -102,9 +112,15 @@ export default function SearchResults({ children }: SearchResultsProps) {
       useDefaultFilters: true
     }
   );
-  const [page, setPage] = useState(1);
-  const scrollPositionRef = useRef<number | null>(null);
-  const shouldRestoreScrollRef = useRef(false);
+  const [page, setPage] = useSessionStorage<number>(SEARCH_PAGE_STORAGE_KEY, 1);
+
+  // SearchControls emits its values on mount (and whenever any of them is touched),
+  // so only an actual change of search sends the user back to page 1 — otherwise
+  // coming back to the search page would forget which page they were on.
+  const searchParamsRef = useRef(searchParams);
+  useEffect(() => {
+    searchParamsRef.current = searchParams;
+  }, [searchParams]);
 
   const q = searchParams.useDefaultFilters
     ? `${DEFAULT_FILTERS} ${searchParams.q}`.trim()
@@ -119,45 +135,42 @@ export default function SearchResults({ children }: SearchResultsProps) {
     page
   });
 
-  // Restore scroll position after data loads
-  useEffect(() => {
-    if (!isLoading && shouldRestoreScrollRef.current && scrollPositionRef.current !== null) {
-      window.scrollTo(0, scrollPositionRef.current);
-      shouldRestoreScrollRef.current = false;
-      scrollPositionRef.current = null;
-    }
-  }, [isLoading, data]);
-
   const handleSearchChange = useCallback(
     (values: SearchControlsValues) => {
+      if (sameSearch(values, searchParamsRef.current)) return;
+      searchParamsRef.current = values;
       setSearchParams(values);
-      // Reset to page 1 when search params change
       setPage(1);
     },
-    // setSearchParams is stable from useLocalStorage
+    // The setters only close over their stored value for the functional form, which
+    // isn't used here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );
 
   const handlePrevPage = useCallback(() => {
-    scrollPositionRef.current = window.scrollY;
-    shouldRestoreScrollRef.current = true;
-    setPage((p) => Math.max(1, p - 1));
-  }, []);
+    setPage(Math.max(1, page - 1));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page]);
 
   const handleNextPage = useCallback(() => {
-    if (data?.pagination.hasMore) {
-      scrollPositionRef.current = window.scrollY;
-      shouldRestoreScrollRef.current = true;
-      setPage((p) => p + 1);
-    }
-  }, [data?.pagination.hasMore]);
+    if (data?.pagination.hasMore) setPage(page + 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data?.pagination.hasMore, page]);
 
   const handlePageClick = useCallback((pageNum: number) => {
-    scrollPositionRef.current = window.scrollY;
-    shouldRestoreScrollRef.current = true;
     setPage(pageNum);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const resultsKey = JSON.stringify([
+    q,
+    searchParams.order,
+    searchParams.dir,
+    searchParams.pageLen,
+    searchParams.owned,
+    page
+  ]);
 
   const contextValue: SearchResultsContextValue = useMemo(
     () => ({
@@ -166,6 +179,7 @@ export default function SearchResults({ children }: SearchResultsProps) {
       error: error ?? null,
       page,
       searchParams,
+      resultsKey,
       pagination: data?.pagination ?? null,
       onSearchChange: handleSearchChange,
       onPrevPage: handlePrevPage,
@@ -179,6 +193,7 @@ export default function SearchResults({ children }: SearchResultsProps) {
       error,
       page,
       searchParams,
+      resultsKey,
       handleSearchChange,
       handlePrevPage,
       handleNextPage,

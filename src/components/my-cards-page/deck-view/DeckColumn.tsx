@@ -17,7 +17,9 @@ import { useDragLayer } from "react-dnd";
 import { useDeckCardOp } from "@/hooks/react-query/useDeckCardOp";
 import { useDeletePhysicalCard } from "@/hooks/react-query/useDeletePhysicalCard";
 import { useDeleteColumn } from "@/hooks/react-query/useDeckColumns";
-import { StickyNote, Tag, Library, Trash2, Layers, Sparkles } from "lucide-react";
+import { StickyNote, Tag, Library, Trash2, Layers, Sparkles, ArrowRightLeft } from "lucide-react";
+import { toast } from "sonner";
+import { useDeckSectionTargets } from "./DeckSectionTargetsContext";
 import CardAttributeBadges from "@/components/CardAttributeBadges";
 import { copiesFromPhysical } from "@/lib/selectedCopies";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -25,6 +27,9 @@ import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
   ContextMenuTrigger
 } from "@/components/ui/context-menu";
 
@@ -77,6 +82,21 @@ function DeckCardImage({
   const overlayStyle = scale < 1 ? { zoom: scale } : undefined;
   const deckCardOp = useDeckCardOp();
   const deleteCard = useDeletePhysicalCard();
+  const moveTargets = useDeckSectionTargets().filter((t) => t.sectionId !== sectionId);
+
+  // Moves just this card to the bottom of the target section's last column (the
+  // server makes a column if the section has none).
+  const moveToSection = (targetSectionId: string, lastColumnId?: string) =>
+    deckCardOp.mutate(
+      {
+        deckId,
+        op: "move",
+        physicalCardIds: [card._id],
+        sectionId: targetSectionId,
+        columnId: lastColumnId
+      },
+      { onError: (error) => toast.error("Failed to move card", { description: error.message }) }
+    );
 
   const getItem = useCallback((): PhysicalCardDragItem => {
     const single = altRef.current;
@@ -90,9 +110,9 @@ function DeckCardImage({
       sourceCollectionName: card.collectionName,
       sourceDeckName: deckName,
       isEphemeral: card.isEphemeral,
-      origin: { type: "deck", sectionId, columnId }
+      origin: { type: "deck", sectionId, columnId, previewScale: scale }
     };
-  }, [altRef, physicalCardIds, cards, card, deckId, deckName, sectionId, columnId]);
+  }, [altRef, physicalCardIds, cards, card, deckId, deckName, sectionId, columnId, scale]);
 
   const { isDragging, dragRef } = usePhysicalCardDragSource({
     physicalCardIds,
@@ -103,7 +123,7 @@ function DeckCardImage({
     sourceCollectionName: card.collectionName,
     sourceDeckName: deckName,
     isEphemeral: card.isEphemeral,
-    origin: { type: "deck", sectionId, columnId },
+    origin: { type: "deck", sectionId, columnId, previewScale: scale },
     getItem
   });
 
@@ -232,6 +252,29 @@ function DeckCardImage({
           <Layers className="mr-2 size-4" />
           Remove from deck
         </ContextMenuItem>
+        {moveTargets.length > 0 && (
+          <ContextMenuSub>
+            <ContextMenuSubTrigger>
+              <ArrowRightLeft className="mr-2 size-4" />
+              Move to section
+            </ContextMenuSubTrigger>
+            <ContextMenuSubContent>
+              {moveTargets.map((t) => (
+                <ContextMenuItem
+                  key={t.sectionId}
+                  onClick={() => moveToSection(t.sectionId, t.lastColumnId)}
+                >
+                  <span className="truncate">{t.name}</span>
+                  {t.kind !== "normal" && (
+                    <span className="text-muted-foreground ml-auto pl-3 text-xs capitalize">
+                      {t.kind}
+                    </span>
+                  )}
+                </ContextMenuItem>
+              ))}
+            </ContextMenuSubContent>
+          </ContextMenuSub>
+        )}
         {!card.isEphemeral && (
           <ContextMenuItem onClick={() => deleteCard.mutate(card._id)}>
             <Trash2 className="mr-2 size-4" />

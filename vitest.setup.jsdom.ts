@@ -87,5 +87,7 @@ beforeAll(() => server.listen({ onUnhandledRequest: "bypass" }));
 afterEach(() => {
   server.resetHandlers();
   cleanup();
+  // Per-tab view state (results page, scroll positions) must not leak between tests.
+  window.sessionStorage.clear();
 });
 afterAll(() => server.close());

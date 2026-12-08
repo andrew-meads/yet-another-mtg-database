@@ -18,7 +18,13 @@ export interface NewCardDragItem extends NewCopyMeta {
 /** Where a physical-card drag originated (drives the drag layer + index recompute). */
 export type PhysicalCardDragOrigin =
   | { type: "collection" }
-  | { type: "deck"; sectionId: string; columnId: string };
+  | {
+      type: "deck";
+      sectionId: string;
+      columnId: string;
+      /** The deck editor's zoom (1 = 100%) when the drag started; sizes the preview. */
+      previewScale?: number;
+    };
 
 /**
  * Dragged from a collection table row (one or more copies of a grouped row) or a

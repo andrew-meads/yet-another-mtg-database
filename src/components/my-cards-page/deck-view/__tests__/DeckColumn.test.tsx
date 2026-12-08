@@ -12,7 +12,8 @@ const h = vi.hoisted(() => ({
     getItem?: () => PhysicalCardDragItem;
   }>,
   computeIndex: null as ((offset: { x: number; y: number } | null) => number) | null,
-  select: vi.fn()
+  select: vi.fn(),
+  deckCardOp: vi.fn()
 }));
 
 vi.mock("@/context/CardSelectionContext", () => ({
@@ -48,7 +49,7 @@ vi.mock("react-dnd", () => ({
 }));
 
 vi.mock("@/hooks/react-query/useDeckCardOp", () => ({
-  useDeckCardOp: () => ({ mutate: vi.fn() })
+  useDeckCardOp: () => ({ mutate: h.deckCardOp })
 }));
 vi.mock("@/hooks/react-query/useDeletePhysicalCard", () => ({
   useDeletePhysicalCard: () => ({ mutate: vi.fn() })
@@ -64,7 +65,8 @@ vi.mock("@/components/CardArtView", () => ({
 
 import DeckColumn from "@/components/my-cards-page/deck-view/DeckColumn";
 import { DeckZoomProvider } from "@/components/my-cards-page/deck-view/DeckZoomContext";
-import type { DeckColumn as DeckColumnData } from "@/types/Deck";
+import { DeckSectionTargetsProvider } from "@/components/my-cards-page/deck-view/DeckSectionTargetsContext";
+import type { DeckColumn as DeckColumnData, DeckSection } from "@/types/Deck";
 import type { DetailedPhysicalCard } from "@/types/PhysicalCard";
 
 function makeCard(id: string, ephemeral = false): DetailedPhysicalCard {
@@ -87,6 +89,7 @@ function makeEphemeralColumn(ids: string[]): DeckColumnData {
 beforeEach(() => {
   h.dragCalls = [];
   h.select.mockClear();
+  h.deckCardOp.mockClear();
 });
 
 describe("DeckColumn selection", () => {
@@ -338,6 +341,16 @@ describe("DeckColumn zoom", () => {
     expect(h.computeIndex?.({ x: 0, y: 5 + 15 * 2 - 1 })).toBe(1);
   });
 
+  it("records the zoom on the drag item so the preview matches the stack", () => {
+    renderAtZoom(50, makeColumn(["a"]));
+    expect(h.dragCalls[0].getItem?.().origin).toEqual({
+      type: "deck",
+      sectionId: "sec-1",
+      columnId: "col-1",
+      previewScale: 0.5
+    });
+  });
+
   it("hides the overlay badges when zoomed too far out", () => {
     const column: DeckColumnData = {
       _id: "col-1",
@@ -351,5 +364,74 @@ describe("DeckColumn zoom", () => {
     const zoomedIn = renderAtZoom(60, column);
     expect(zoomedIn.queryByTestId("ephemeral-badge-e0")).not.toBeNull();
     expect(zoomedIn.queryByTestId("card-attribute-badges")).not.toBeNull();
+  });
+});
+
+describe("DeckColumn move to section", () => {
+  const sections: DeckSection[] = [
+    { _id: "sec-1", name: "Main", columns: [] },
+    {
+      _id: "sec-2",
+      name: "Sideboard",
+      kind: "sideboard",
+      columns: [
+        { _id: "sb-col-1", cards: [] },
+        { _id: "sb-col-2", cards: [] }
+      ]
+    },
+    { _id: "sec-3", name: "Empty", columns: [] }
+  ];
+
+  function renderWithSections(targets: DeckSection[]) {
+    return render(
+      <DeckSectionTargetsProvider sections={targets}>
+        <DeckColumn deckId="deck-1" sectionId="sec-1" column={makeColumn(["p0", "p1"])} />
+      </DeckSectionTargetsProvider>
+    );
+  }
+
+  it("lists the deck's other sections under 'Move to section'", async () => {
+    const { getByTestId, findByText, queryByRole, getByText } = renderWithSections(sections);
+    fireEvent.contextMenu(getByTestId("deck-card-p1"));
+    fireEvent.click(await findByText("Move to section"));
+    expect(await findByText("Sideboard")).toBeInTheDocument();
+    expect(getByText("Empty")).toBeInTheDocument();
+    expect(getByText("sideboard")).toBeInTheDocument(); // kind hint for non-main sections
+    expect(queryByRole("menuitem", { name: "Main" })).toBeNull();
+  });
+
+  it("moves just that card to the bottom of the target section's last column", async () => {
+    const { getByTestId, findByText } = renderWithSections(sections);
+    fireEvent.contextMenu(getByTestId("deck-card-p0"));
+    fireEvent.click(await findByText("Move to section"));
+    fireEvent.click(await findByText("Sideboard"));
+    expect(h.deckCardOp).toHaveBeenCalledWith(
+      {
+        deckId: "deck-1",
+        op: "move",
+        physicalCardIds: ["p0"],
+        sectionId: "sec-2",
+        columnId: "sb-col-2"
+      },
+      expect.anything()
+    );
+  });
+
+  it("leaves the column to the server when the target section has none", async () => {
+    const { getByTestId, findByText } = renderWithSections(sections);
+    fireEvent.contextMenu(getByTestId("deck-card-p0"));
+    fireEvent.click(await findByText("Move to section"));
+    fireEvent.click(await findByText("Empty"));
+    expect(h.deckCardOp).toHaveBeenCalledWith(
+      expect.objectContaining({ sectionId: "sec-3", columnId: undefined }),
+      expect.anything()
+    );
+  });
+
+  it("offers no 'Move to section' when the card's section is the only one", async () => {
+    const { getByTestId, findByText, queryByText } = renderWithSections([sections[0]]);
+    fireEvent.contextMenu(getByTestId("deck-card-p0"));
+    expect(await findByText("Remove from deck")).toBeInTheDocument();
+    expect(queryByText("Move to section")).toBeNull();
   });
 });

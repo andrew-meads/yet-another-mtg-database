@@ -138,7 +138,9 @@ These bite across features. The docs explain the why.
 - **Adding a price source** = registry entry in `src/lib/priceSources.ts` + adapter in
   `src/lib/server/priceSources/` + `PRICE_SOURCE_ADAPTERS` entry.
 - **User preferences are server-synced through `useServerSetting`**; layout, search
-  strings, the selected card, and the price toggle are deliberately localStorage-only.
+  strings, the selected card, and the price toggle are deliberately localStorage-only, and
+  per-tab "where was I" state (search results page, scroll positions) is sessionStorage
+  (`useSessionStorage`, `usePersistentScroll`).
 - **SSR'd client UI whose first frame depends on `useLocalStorage` must guard with
   `useMounted()`** or React logs a hydration mismatch.
 - `src/instrumentation.ts` only runs at server boot — restart the dev server to pick up

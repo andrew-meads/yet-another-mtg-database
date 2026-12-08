@@ -9,6 +9,7 @@ import { useAddSection, useReorderSections } from "@/hooks/react-query/useDeckSe
 import { useDeckNewSectionDropTarget } from "@/hooks/drag-drop/useDeckDropTargets";
 import { ZOOM_DEFAULT } from "@/lib/deckZoom";
 import { DeckZoomProvider } from "./DeckZoomContext";
+import { DeckSectionTargetsProvider } from "./DeckSectionTargetsContext";
 import { useCallback, useMemo } from "react";
 import { toast } from "sonner";
 
@@ -54,32 +55,34 @@ export default function DeckView({ deck, zoom = ZOOM_DEFAULT }: DeckViewProps) {
 
   return (
     <DeckZoomProvider zoom={zoom}>
-      <div className="h-full space-y-8 overflow-auto rounded-md border p-4">
-        <div>
-          {deck.sections.map((section) => (
-            <DeckSection
-              key={section._id}
-              deckId={deck._id}
-              deckName={deck.name}
-              section={section}
-              sectionIds={sectionIds}
-              onReorderSections={handleReorder}
-            />
-          ))}
-        </div>
+      <DeckSectionTargetsProvider sections={deck.sections}>
+        <div className="h-full space-y-8 overflow-auto rounded-md border p-4">
+          <div>
+            {deck.sections.map((section) => (
+              <DeckSection
+                key={section._id}
+                deckId={deck._id}
+                deckName={deck.name}
+                section={section}
+                sectionIds={sectionIds}
+                onReorderSections={handleReorder}
+              />
+            ))}
+          </div>
 
-        <div className="flex items-center gap-3 pt-2">
-          <Button
-            variant="outline"
-            className="shrink-0 gap-2"
-            onClick={() => addSection.mutate({ deckId: deck._id, name: "New Section" })}
-          >
-            <Plus className="size-4" />
-            Add section
-          </Button>
-          <NewSectionDropZone deckId={deck._id} />
+          <div className="flex items-center gap-3 pt-2">
+            <Button
+              variant="outline"
+              className="shrink-0 gap-2"
+              onClick={() => addSection.mutate({ deckId: deck._id, name: "New Section" })}
+            >
+              <Plus className="size-4" />
+              Add section
+            </Button>
+            <NewSectionDropZone deckId={deck._id} />
+          </div>
         </div>
-      </div>
+      </DeckSectionTargetsProvider>
     </DeckZoomProvider>
   );
 }

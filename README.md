@@ -89,6 +89,13 @@ Built with Next.js 16 (App Router + API routes) and MongoDB.
 - **Deck zoom** — a **Zoom** slider in the deck editor's header shrinks or enlarges the
   cards from 20% to 200%. 100% sits in the middle of the slider and the thumb snaps to it
   when dragged nearby; click the percentage to reset. The zoom is remembered per device.
+  Cards you drag around the deck are shown at the same zoom while they're in flight.
+- **Move a card to another section** — right-click a card in the deck view and pick
+  **Move to section** to send it to the bottom of another section's last column.
+- **Pick up where you left off** — the card search page remembers which page of results
+  you were on and how far you'd scrolled, and each collection remembers its scroll
+  position and "hide cards in decks" toggle, when you leave and come back (per browser
+  tab). Changing page or changing the search scrolls the results back to the top.
 - **Sideboards & scratch areas** — each deck section has a type, picked from a dropdown
   beside its name: **Normal** (the main deck), **Sideboard** (counted as the deck's
   sideboard, e.g. "60 cards + 15 sideboard"), or **Scratch area** (not counted at all; its
