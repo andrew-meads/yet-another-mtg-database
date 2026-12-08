@@ -105,6 +105,30 @@ The create-any-card-as-ephemeral primitive is generic; its consumers are the per
 (ephemeral)" quick-add, deck archiving (below), and the AI proposal card's "Placeholder"
 action.
 
+**Converting a single deck card** (deck card right-click menu, `DeckColumn.tsx`). Both
+conversions keep the card's exact place in the deck:
+
+- **Make real in <active collection>** (ephemeral cards): the bulk collection move
+  (`PATCH /api/physical-cards` via `useMovePhysicalCards`) sets `collectionId` to the active
+  collection. The deck assignment is untouched, so no array write is needed. With no active
+  collection the item shows "Make real" and toasts instead of acting.
+- **Make ephemeral** (real cards): `POST /api/decks/[id]/cards/ephemeralize`
+  `{ physicalCardId }` → `{ ephemeralCardId }` (`ephemeralizeDeckCard` in
+  `src/lib/server/deckEphemeral.ts`, client `useEphemeralizeDeckCard`).
+  - It creates an ephemeral copy that keeps the real copy's `finish`, `condition`, `notes`,
+    `tags` and stored `price`, unlike archiving.
+  - It clears the real copy's `deckId`; that copy stays in its collection.
+  - It then swaps the ids in place with one `arrayFilters` update
+    (`sections.$[].columns.$[].cards.$[card]`).
+  - Errors: 404 for an unknown or someone else's deck or card; 409 if the card isn't in
+    this deck or is already ephemeral.
+
+Tests: integration `tests/integration/deckEphemeralize.test.ts` and the "makes an
+ephemeral deck card real" case in `physicalCards.test.ts`; jsdom the "make real / make
+ephemeral" block in `deck-view/__tests__/DeckColumn.test.tsx` and
+`src/hooks/react-query/__tests__/useEphemeralizeDeckCard.test.tsx`; e2e
+`e2e/ephemeralConversion.spec.ts`.
+
 ### `Collection` (`src/types/Collection.ts`)
 
 `{ owner, name, description, isActive?, folder? }` (see [Folders](#folders)). No stored card order: membership is purely
@@ -320,6 +344,8 @@ details payload from ~16 MB to ~5 MB raw.
   any write (one unknown id 404s the batch). Placed copies keep their order, and `index` is a
   position in the column as displayed (copies being moved within that column are still
   counted), so a drag lands where the drop indicator showed.
+- `POST /api/decks/[id]/cards/ephemeralize` — `{ physicalCardId }`: swap one real card in
+  the deck for an ephemeral copy in the same spot (see [Ephemeral cards](#ephemeral-cards)).
 - `/api/physical-cards` — POST create-N (`collectionId` optional, omit for ephemeral) /
   bulk PATCH `{ physicalCardIds, collectionId }` (collection move, deck kept, all-or-nothing;
   `src/lib/server/physicalCardMoves.ts`) / `[id]` PATCH notes·tags·collection·finish·condition

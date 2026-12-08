@@ -17,6 +17,9 @@ import { useDragLayer } from "react-dnd";
 import { useDeckCardOp } from "@/hooks/react-query/useDeckCardOp";
 import { useDeletePhysicalCard } from "@/hooks/react-query/useDeletePhysicalCard";
 import { useDeleteColumn } from "@/hooks/react-query/useDeckColumns";
+import { useMovePhysicalCards } from "@/hooks/react-query/useMovePhysicalCards";
+import { useEphemeralizeDeckCard } from "@/hooks/react-query/useEphemeralizeDeckCard";
+import { useOpenEntitiesContext } from "@/context/OpenEntitiesContext";
 import { StickyNote, Tag, Library, Trash2, Layers, Sparkles, ArrowRightLeft } from "lucide-react";
 import { toast } from "sonner";
 import { useDeckSectionTargets } from "./DeckSectionTargetsContext";
@@ -83,6 +86,35 @@ function DeckCardImage({
   const deckCardOp = useDeckCardOp();
   const deleteCard = useDeletePhysicalCard();
   const moveTargets = useDeckSectionTargets().filter((t) => t.sectionId !== sectionId);
+  const { activeCollection } = useOpenEntitiesContext();
+  const moveToCollection = useMovePhysicalCards();
+  const ephemeralize = useEphemeralizeDeckCard();
+
+  // An ephemeral card becomes real by joining the active collection; it keeps its
+  // place in the deck (the collection move leaves deck assignments alone).
+  const makeReal = () => {
+    if (!activeCollection) {
+      toast.error("Set an active collection before making a card real.");
+      return;
+    }
+    moveToCollection.mutate(
+      { physicalCardIds: [card._id], collectionId: activeCollection._id },
+      {
+        onError: (error) => toast.error("Failed to make card real", { description: error.message })
+      }
+    );
+  };
+
+  // A real card is swapped for an ephemeral copy in the same spot; the real copy
+  // stays in its collection, out of the deck.
+  const makeEphemeral = () =>
+    ephemeralize.mutate(
+      { deckId, physicalCardId: card._id },
+      {
+        onError: (error) =>
+          toast.error("Failed to make card ephemeral", { description: error.message })
+      }
+    );
 
   // Moves just this card to the bottom of the target section's last column (the
   // server makes a column if the section has none).
@@ -274,6 +306,19 @@ function DeckCardImage({
               ))}
             </ContextMenuSubContent>
           </ContextMenuSub>
+        )}
+        {card.isEphemeral ? (
+          <ContextMenuItem onClick={makeReal}>
+            <Library className="mr-2 size-4" />
+            <span className="truncate">
+              {activeCollection ? `Make real in ${activeCollection.name}` : "Make real"}
+            </span>
+          </ContextMenuItem>
+        ) : (
+          <ContextMenuItem onClick={makeEphemeral}>
+            <Sparkles className="mr-2 size-4" />
+            Make ephemeral
+          </ContextMenuItem>
         )}
         {!card.isEphemeral && (
           <ContextMenuItem onClick={() => deleteCard.mutate(card._id)}>

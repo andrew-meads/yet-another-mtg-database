@@ -15,6 +15,7 @@ import {
   seedCard,
   seedCollection,
   seedDeck,
+  seedEphemeralCard,
   seedPhysicalCard,
   seedUser,
   setTestUser
@@ -244,6 +245,26 @@ describe("PATCH /api/physical-cards (bulk collection move)", () => {
     expect(String(pcA!.collectionId)).toBe(dest);
     expect(String(pcB!.collectionId)).toBe(dest);
     expect(String(pcA!.deckId)).toBe(deckId);
+  });
+
+  it("makes an ephemeral deck card real, keeping its place in the deck", async () => {
+    const deck = await seedDeck(owner);
+    const deckId = deck._id.toString();
+    const before = await seedPhysicalCard(owner, cardId, collectionId, { deckId });
+    const eph = await seedEphemeralCard(owner, cardId, deckId);
+    const after = await seedPhysicalCard(owner, cardId, collectionId, { deckId });
+    deck.sections[0].columns[0].cards.push(...([before, eph, after] as never[]));
+    deck.markModified("sections");
+    await deck.save();
+
+    const res = await move({ physicalCardIds: [eph], collectionId });
+    expect(res.status).toBe(200);
+
+    const pc = await PhysicalCardModel.findById(eph).lean();
+    expect(String(pc!.collectionId)).toBe(collectionId);
+    expect(String(pc!.deckId)).toBe(deckId);
+    const fresh = await DeckModel.findById(deckId).lean();
+    expect(fresh!.sections[0].columns[0].cards.map(String)).toEqual([before, eph, after]);
   });
 
   it("400s when the target collection is not owned, changing nothing", async () => {

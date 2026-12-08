@@ -572,6 +572,53 @@ async function globalSetup() {
     updatedAt: new Date()
   });
 
+  // Dedicated deck + source collection for ephemeralConversion.spec.ts: one real copy
+  // (from its own collection, so no other spec's counts move) and one ephemeral copy.
+  const ecCollectionId = new Types.ObjectId();
+  const ecDeckId = new Types.ObjectId();
+  const ecColumnId = new Types.ObjectId();
+  const ecRealId = new Types.ObjectId();
+  const ecEphemeralId = new Types.ObjectId();
+  await db.collection("collections").insertOne({
+    _id: ecCollectionId,
+    name: "Conversion Source",
+    description: "",
+    owner: userId,
+    createdAt: new Date(),
+    updatedAt: new Date()
+  } as never);
+  await db.collection("physicalcards").insertMany([
+    {
+      _id: ecRealId,
+      cardId: "e2e-shivan",
+      owner: userId,
+      collectionId: ecCollectionId,
+      deckId: ecDeckId,
+      finish: "foil",
+      notes: "keep me",
+      createdAt: new Date(),
+      updatedAt: new Date()
+    },
+    {
+      _id: ecEphemeralId,
+      cardId: "e2e-llanowar",
+      owner: userId,
+      collectionId: null,
+      deckId: ecDeckId,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    }
+  ] as never);
+  await db.collection("decks").insertOne({
+    _id: ecDeckId,
+    name: "Ephemeral Conversion Deck",
+    description: "",
+    owner: userId,
+    sections: [{ name: "Main", columns: [{ _id: ecColumnId, cards: [ecRealId, ecEphemeralId] }] }],
+    createdAt: new Date(),
+    updatedAt: new Date()
+  });
+
   await mongoose.disconnect();
 
   mkdirSync(dirname(FIXTURES), { recursive: true });
@@ -621,7 +668,13 @@ async function globalSetup() {
         mtsMainColId: mtsMainColId.toString(),
         mtsSideLastColId: mtsSideLastColId.toString(),
         mtsMoverId: mtsCards.mover._id.toString(),
-        mtsSideLastId: mtsCards.sideLast._id.toString()
+        mtsSideLastId: mtsCards.sideLast._id.toString(),
+        // Ephemeral-conversion spec fixtures.
+        ecCollectionId: ecCollectionId.toString(),
+        ecDeckId: ecDeckId.toString(),
+        ecColumnId: ecColumnId.toString(),
+        ecRealId: ecRealId.toString(),
+        ecEphemeralId: ecEphemeralId.toString()
       },
       null,
       2

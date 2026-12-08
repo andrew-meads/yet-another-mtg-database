@@ -13,8 +13,23 @@ const h = vi.hoisted(() => ({
   }>,
   computeIndex: null as ((offset: { x: number; y: number } | null) => number) | null,
   select: vi.fn(),
-  deckCardOp: vi.fn()
+  deckCardOp: vi.fn(),
+  moveToCollection: vi.fn(),
+  ephemeralize: vi.fn(),
+  toastError: vi.fn(),
+  activeCollection: { _id: "coll-active", name: "Binder" } as null | { _id: string; name: string }
 }));
+
+vi.mock("@/context/OpenEntitiesContext", () => ({
+  useOpenEntitiesContext: () => ({ activeCollection: h.activeCollection })
+}));
+vi.mock("@/hooks/react-query/useMovePhysicalCards", () => ({
+  useMovePhysicalCards: () => ({ mutate: h.moveToCollection })
+}));
+vi.mock("@/hooks/react-query/useEphemeralizeDeckCard", () => ({
+  useEphemeralizeDeckCard: () => ({ mutate: h.ephemeralize })
+}));
+vi.mock("sonner", () => ({ toast: { error: h.toastError, success: vi.fn() } }));
 
 vi.mock("@/context/CardSelectionContext", () => ({
   useCardSelection: () => ({ selectedCard: null, selectedCopies: null, setSelectedCard: h.select })
@@ -90,6 +105,10 @@ beforeEach(() => {
   h.dragCalls = [];
   h.select.mockClear();
   h.deckCardOp.mockClear();
+  h.moveToCollection.mockClear();
+  h.ephemeralize.mockClear();
+  h.toastError.mockClear();
+  h.activeCollection = { _id: "coll-active", name: "Binder" };
 });
 
 describe("DeckColumn selection", () => {
@@ -433,5 +452,60 @@ describe("DeckColumn move to section", () => {
     fireEvent.contextMenu(getByTestId("deck-card-p0"));
     expect(await findByText("Remove from deck")).toBeInTheDocument();
     expect(queryByText("Move to section")).toBeNull();
+  });
+});
+
+describe("DeckColumn make real / make ephemeral", () => {
+  function renderCard(ephemeral: boolean) {
+    return render(
+      <DeckColumn
+        deckId="deck-1"
+        sectionId="sec-1"
+        column={{ _id: "col-1", cards: [makeCard("p0", ephemeral)] }}
+      />
+    );
+  }
+
+  it("offers 'Make ephemeral' (not 'Make real') on a real card, swapping it in this deck", async () => {
+    const { getByTestId, findByText, queryByText } = renderCard(false);
+    fireEvent.contextMenu(getByTestId("deck-card-p0"));
+    fireEvent.click(await findByText("Make ephemeral"));
+    expect(queryByText(/Make real/)).toBeNull();
+    expect(h.ephemeralize).toHaveBeenCalledWith(
+      { deckId: "deck-1", physicalCardId: "p0" },
+      expect.anything()
+    );
+  });
+
+  it("offers 'Make real in <active collection>' on an ephemeral card, adding it there", async () => {
+    const { getByTestId, findByText, queryByText } = renderCard(true);
+    fireEvent.contextMenu(getByTestId("deck-card-p0"));
+    fireEvent.click(await findByText("Make real in Binder"));
+    expect(queryByText("Make ephemeral")).toBeNull();
+    expect(h.moveToCollection).toHaveBeenCalledWith(
+      { physicalCardIds: ["p0"], collectionId: "coll-active" },
+      expect.anything()
+    );
+  });
+
+  it("explains instead of acting when there is no active collection", async () => {
+    h.activeCollection = null;
+    const { getByTestId, findByText } = renderCard(true);
+    fireEvent.contextMenu(getByTestId("deck-card-p0"));
+    fireEvent.click(await findByText("Make real"));
+    expect(h.moveToCollection).not.toHaveBeenCalled();
+    expect(h.toastError).toHaveBeenCalledWith(expect.stringContaining("active collection"));
+  });
+
+  it("reports a failed conversion in a toast", async () => {
+    h.ephemeralize.mockImplementationOnce((_vars, opts: { onError: (e: Error) => void }) =>
+      opts.onError(new Error("That card is not in this deck"))
+    );
+    const { getByTestId, findByText } = renderCard(false);
+    fireEvent.contextMenu(getByTestId("deck-card-p0"));
+    fireEvent.click(await findByText("Make ephemeral"));
+    expect(h.toastError).toHaveBeenCalledWith("Failed to make card ephemeral", {
+      description: "That card is not in this deck"
+    });
   });
 });
