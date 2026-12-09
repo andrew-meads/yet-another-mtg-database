@@ -264,11 +264,15 @@ function PaginationControls() {
   const pageNumbers = getPageNumbers();
 
   return (
-    <div className="flex flex-row items-center justify-between gap-4 border-t pt-4">
-      <p className="text-muted-foreground text-left text-sm">
-        Page {currentPage} of {totalPages} • {pagination.total} total cards
+    <div className="ml-auto flex items-center gap-4">
+      <p className="text-muted-foreground text-sm whitespace-nowrap tabular-nums">
+        {pagination.total.toLocaleString()} cards · Page {currentPage} of {totalPages}
       </p>
-      <Pagination key={`pages-${totalPages}`} className="mx-0 w-auto">
+      <Pagination
+        key={`pages-${totalPages}`}
+        className="mx-0 w-auto"
+        aria-label="Search results pages"
+      >
         <PaginationContent>
           <PaginationItem>
             <PaginationPrevious

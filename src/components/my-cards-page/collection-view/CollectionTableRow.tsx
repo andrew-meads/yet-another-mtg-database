@@ -243,6 +243,8 @@ export default function CollectionTableRow({
                 e.stopPropagation();
                 onExpand?.();
               }}
+              aria-label={`${isExpanded ? "Collapse" : "Expand"} ${card.flavor_name ?? card.name}`}
+              aria-expanded={isExpanded}
             >
               <ChevronRight
                 className={cn("h-4 w-4 transition-transform", isExpanded && "rotate-90")}
@@ -287,6 +289,7 @@ export default function CollectionTableRow({
                   <TooltipTrigger asChild>
                     <span
                       className="text-muted-foreground flex h-6 w-5 cursor-grab items-center justify-center"
+                      role="img"
                       aria-label="Drag handle"
                     >
                       <GripVertical className="size-4" />
@@ -406,6 +409,7 @@ export default function CollectionTableRow({
                   <Input
                     type="number"
                     min="0"
+                    aria-label={`Quantity of ${card.flavor_name ?? card.name}`}
                     value={localQty}
                     onChange={(e) => setLocalQty(e.target.value)}
                     onBlur={commitQuantity}
@@ -427,12 +431,13 @@ export default function CollectionTableRow({
               ) : (
                 <>
                   <span className="size-7 shrink-0" />
-                  <Input
-                    readOnly
-                    type="text"
-                    value={row.quantity}
-                    className="w-16 text-center font-semibold"
-                  />
+                  {/* Copies in a deck aren't edited here: a plain read-out, not a field. */}
+                  <span
+                    className="w-16 text-center font-semibold tabular-nums"
+                    data-testid="collection-row-quantity"
+                  >
+                    {row.quantity}
+                  </span>
                   <span className="size-7 shrink-0" />
                 </>
               )}

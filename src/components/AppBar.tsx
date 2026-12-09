@@ -43,12 +43,13 @@ export default function AppBar() {
       <div className="w-full px-8 py-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 flex-1 items-center gap-4">
-            <h1 className="text-foreground shrink-0 text-2xl font-bold">
+            {/* The site name, not a heading: each page has its own h1. */}
+            <Link href="/search" className="text-foreground shrink-0 text-2xl font-bold">
               <span className="hidden 2xl:inline">Yet another MTG Database</span>
               <span className="2xl:hidden" title="Yet another MTG Database">
                 YAMTG DB
               </span>
-            </h1>
+            </Link>
             <nav aria-label="Primary" className="flex min-w-0 flex-1 items-center gap-2">
               {status === "authenticated" && <MainNav pathname={pathname} />}
             </nav>
@@ -87,7 +88,7 @@ export default function AppBar() {
                   <p>{session.user.name || session.user.email}</p>
                 </TooltipContent>
               </Tooltip>
-            ) : (
+            ) : pathname === "/login" ? null : (
               <Button className="cursor-pointer" variant="outline" size="sm" onClick={handleSignIn}>
                 <LogIn className="mr-2 size-4" />
                 Login

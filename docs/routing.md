@@ -60,6 +60,15 @@ still decides what matches.
 Tests: unit `src/lib/__tests__/easterEggs.test.ts`; jsdom `CardsTable` and
 `CollectionTable` empty-state cases.
 
+## Page titles
+
+The root layout's `metadata.title` is a template (`"%s · YAMTG DB"`, default "Yet Another
+MTG Database"). Static pages set `metadata.title` in their segment's `layout.tsx` (search,
+scan, login, My Cards, settings, custom sets — client pages can't export `metadata`, hence
+the pass-through layouts). Collection and deck pages take their title from fetched data, so
+they call `useDocumentTitle(name)` (`src/hooks/useDocumentTitle.ts`), which applies the same
+suffix and restores the previous title on unmount.
+
 ## Site icons
 
 Next's file-convention metadata: `src/app/favicon.ico` (16/32/48 PNG-encoded entries),

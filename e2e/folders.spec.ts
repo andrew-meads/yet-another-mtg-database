@@ -37,11 +37,13 @@ test("a deck created in a new folder shows the folder on its page and in the Mor
   await page.getByTestId("entity-folder").click();
   await page.getByRole("combobox", { name: "Move deck to folder" }).click();
   await page.getByRole("option", { name: "No folder" }).click();
-  await expect(page.getByTestId("entity-folder")).toHaveText("No folder");
+  await expect(page.getByTestId("entity-folder")).toHaveText("Add to a folder");
 
   // Persisted: after a reload it is still at the root, and the folder is gone.
   await page.reload();
-  await expect(page.getByTestId("entity-folder")).toHaveText("No folder", { timeout: 15_000 });
+  await expect(page.getByTestId("entity-folder")).toHaveText("Add to a folder", {
+    timeout: 15_000
+  });
   await page.getByTestId("open-entities-more").click();
   await expect(page.getByTestId(`open-entity-menu-${deckId}`)).toBeVisible();
   await expect(page.getByTestId("open-entities-folder-E2E Commander")).toHaveCount(0);

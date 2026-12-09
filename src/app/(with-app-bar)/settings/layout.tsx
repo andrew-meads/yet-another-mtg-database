@@ -1,5 +1,8 @@
 import { getAuthSession } from "@/auth";
 import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsLayout({ children }: React.PropsWithChildren) {
   const session = await getAuthSession();

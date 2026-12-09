@@ -3,7 +3,7 @@ import { Roboto, Fira_Code } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/context/Providers";
 import { getAuthSession } from "@/auth";
-import { Toaster } from "sonner";
+import { Toaster } from "@/components/ui/sonner";
 
 const roboto = Roboto({
   variable: "--font-roboto",
@@ -17,7 +17,9 @@ const firaCode = Fira_Code({
 });
 
 export const metadata: Metadata = {
-  title: "Yet Another MTG Database",
+  // Pages set their own title (a segment's `metadata`, or `useDocumentTitle` for
+  // collection/deck names); the template appends the site name.
+  title: { default: "Yet Another MTG Database", template: "%s · YAMTG DB" },
   description: "Magic: The Gathering card database and collection manager"
 };
 

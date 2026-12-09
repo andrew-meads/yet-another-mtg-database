@@ -12,9 +12,14 @@ function Slider({
   min = 0,
   max = 100,
   thumbProps,
+  "aria-label": ariaLabel,
   ...props
 }: React.ComponentProps<typeof SliderPrimitive.Root> & {
-  /** Extra props for every thumb (the element with role="slider"), e.g. aria-label. */
+  /**
+   * Extra props for every thumb (the element with role="slider"). The slider's
+   * `aria-label` goes on the thumbs (unless this sets its own), not the root: the
+   * thumb is what assistive tech announces, and a role-less root may not carry one.
+   */
   thumbProps?: React.ComponentProps<typeof SliderPrimitive.Thumb>;
 }) {
   const _values = React.useMemo(
@@ -52,6 +57,7 @@ function Slider({
         <SliderPrimitive.Thumb
           data-slot="slider-thumb"
           key={index}
+          aria-label={ariaLabel}
           {...thumbProps}
           className="border-primary ring-ring/50 block size-4 shrink-0 rounded-full border bg-white shadow-sm transition-[color,box-shadow] hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
         />

@@ -1,6 +1,8 @@
 "use client";
 
 import type React from "react";
+import { useEffect, useRef } from "react";
+import type { ImperativePanelHandle } from "react-resizable-panels";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
 import CardDetailsPanel from "@/components/card-details/CardDetailsPanel";
 import { useCardSelection } from "@/context/CardSelectionContext";
@@ -68,18 +70,39 @@ function DesktopMainWorkspace({ children }: React.PropsWithChildren) {
   const { open: docsOpen } = useSearchDocs();
   const { open: chatOpen } = useAiChat();
   const [layout, setLayout] = useLocalStorage<number[]>(STORAGE_KEY, [20, 80]);
+  const detailsRef = useRef<ImperativePanelHandle>(null);
+  const hasCard = selectedCard !== null;
+
+  // With nothing selected the details column would only hold an empty state, so it starts
+  // collapsed and opens (at the remembered width) once a card is selected. Only a change
+  // of hasCard acts: collapsing it by hand while a card is shown is respected.
+  useEffect(() => {
+    const panel = detailsRef.current;
+    if (!panel) return;
+    if (!hasCard) panel.collapse();
+    else if (panel.isCollapsed()) panel.resize(layout[0] > 0 ? layout[0] : 20);
+    // layout is read, not tracked: resizing must not re-run this.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasCard]);
 
   return (
     <div className="flex size-full gap-2">
       <ResizablePanelGroup
         direction="horizontal"
         onLayout={(sizes) => {
-          setLayout(sizes);
+          // Don't remember the collapsed state as the width to come back to.
+          if (sizes[0] > 0) setLayout(sizes);
         }}
         className="min-w-0 flex-1 rounded-md border"
       >
         {/* Left: Card Details — image on top, tabbed text/copies/prices below (CardDetailsPanel) */}
-        <ResizablePanel defaultSize={layout[0]} minSize={15} collapsible>
+        <ResizablePanel
+          ref={detailsRef}
+          defaultSize={hasCard ? layout[0] : 0}
+          minSize={15}
+          collapsible
+          data-testid="card-details-column"
+        >
           {selectedCard ? (
             <CardDetailsPanel card={selectedCard} />
           ) : (
@@ -95,7 +118,7 @@ function DesktopMainWorkspace({ children }: React.PropsWithChildren) {
         <ResizableHandle withHandle />
 
         {/* Right: Page content (search or other) */}
-        <ResizablePanel defaultSize={layout[1]} minSize={30} className="p-2">
+        <ResizablePanel defaultSize={hasCard ? layout[1] : 100} minSize={30} className="p-2">
           {children}
         </ResizablePanel>
       </ResizablePanelGroup>

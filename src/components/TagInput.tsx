@@ -1,23 +1,29 @@
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Popover, PopoverTrigger, PopoverContent } from "./ui/popover";
-import { useState, useRef } from "react";
+import { Popover, PopoverAnchor, PopoverContent } from "./ui/popover";
+import { useState, useRef, useId } from "react";
 
 interface TagInputProps {
   predefinedTags?: string[];
   value: string[];
   onChange?: (tags: string[]) => void;
   className?: string;
+  /** Id for the text input, so a `<label htmlFor>` can name it. */
+  id?: string;
+  "aria-label"?: string;
 }
 
 export default function TagInput({
   predefinedTags = [],
   value,
   onChange,
-  className
+  className,
+  id,
+  "aria-label": ariaLabel
 }: TagInputProps) {
   const [inputValue, setInputValue] = useState("");
   const [popoverOpen, setPopoverOpen] = useState(false);
+  const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Filter predefinedTags by inputValue
@@ -58,10 +64,16 @@ export default function TagInput({
           <Tag key={tag} label={tag} onClose={() => handleRemoveTag(tag)} />
         ))}
 
-        <PopoverTrigger asChild>
+        <PopoverAnchor asChild>
           <input
             ref={inputRef}
+            id={id}
+            aria-label={ariaLabel}
             type="text"
+            role="combobox"
+            aria-expanded={popoverOpen}
+            aria-controls={listId}
+            aria-autocomplete="list"
             className="placeholder:text-muted-foreground flex-1 px-2 outline-0"
             value={inputValue}
             onFocus={() => setPopoverOpen(true)}
@@ -77,13 +89,20 @@ export default function TagInput({
               }
             }}
           />
-        </PopoverTrigger>
-        <PopoverContent side="bottom" align="start" className="w-full p-0">
+        </PopoverAnchor>
+        <PopoverContent
+          side="bottom"
+          align="start"
+          className="w-full p-0"
+          onOpenAutoFocus={(e) => e.preventDefault()}
+        >
           {filteredTags.length > 0 ? (
-            <ul className="divide-border divide-y">
+            <ul id={listId} role="listbox" className="divide-border divide-y">
               {filteredTags.map((tag) => (
                 <li
                   key={tag}
+                  role="option"
+                  aria-selected={false}
                   className="hover:bg-accent cursor-pointer px-3 py-2"
                   onMouseDown={() => handleAddTag(tag)}
                 >

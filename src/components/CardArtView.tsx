@@ -234,7 +234,7 @@ function CardImage({
   if (!imageUri || failed) {
     return (
       <div
-        className="flex items-center justify-center bg-gray-200 text-gray-500"
+        className="bg-muted text-foreground/70 flex items-center justify-center rounded-[4.75%/3.5%] border p-4 text-center text-sm"
         style={style}
         data-testid="card-image-unavailable"
       >

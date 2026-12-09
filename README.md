@@ -44,7 +44,7 @@ Built with Next.js 16 (App Router + API routes) and MongoDB.
   assigned to a deck, so you can see what's actually free to build with.
 - **Finish & condition per copy** — every physical copy can record its finish
   (non-foil, foil, or etched foil) and condition (NM, LP, MP, HP, or DMG on the
-  TCGplayer scale). Pick them in the search page's "applied on add" bar so new copies
+  TCGplayer scale). Pick them in the search page's "Adding as" menu so new copies
   carry them, or change them later from a collection row's expanded editor (applies
   to every copy in that row). Copies with different finishes or conditions get their
   own rows, and non-default values show as small badges in the collection table, on

@@ -23,6 +23,8 @@ import { isNotFoundError } from "@/lib/apiError";
 import { FolderPath } from "@/lib/folders";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { DECK_ZOOM_STORAGE_KEY, ZOOM_DEFAULT, clampZoom } from "@/lib/deckZoom";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -32,6 +34,7 @@ export default function DeckPage({ params }: PageProps) {
   const { id } = use(params);
   const router = useRouter();
   const { data, isLoading, error } = useRetrieveDeckDetails(id);
+  useDocumentTitle(data?.deck?.name);
   const deleteDeck = useDeleteDeck();
   const updateDeck = useUpdateDeck();
   const archiveDeck = useArchiveDeck();
@@ -40,6 +43,7 @@ export default function DeckPage({ params }: PageProps) {
   // Set when the fill dialog was opened from one ephemeral card's menu.
   const [fillEphemeralId, setFillEphemeralId] = useState<string | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
+  const [confirming, setConfirming] = useState<"delete" | "archive" | null>(null);
   // Device-local (one zoom for every deck): the right size depends on the screen.
   const [storedZoom, setZoom] = useLocalStorage<number>(DECK_ZOOM_STORAGE_KEY, ZOOM_DEFAULT);
   const zoom = clampZoom(storedZoom);
@@ -59,7 +63,7 @@ export default function DeckPage({ params }: PageProps) {
   if (error) {
     return (
       <div className="border-destructive bg-destructive/10 rounded-lg border p-4">
-        <h3 className="text-destructive mb-2 text-lg font-semibold">Error Loading Deck</h3>
+        <h1 className="text-destructive mb-2 text-lg font-semibold">Error Loading Deck</h1>
         <p className="text-destructive/90 text-sm">{error.message}</p>
       </div>
     );
@@ -72,18 +76,10 @@ export default function DeckPage({ params }: PageProps) {
   const counts = countDeckCardsByKind(deck);
 
   const handleDelete = () => {
-    if (!confirm(`Delete deck "${deck.name}"? Its cards stay in their collections.`)) return;
     deleteDeck.mutate(deck._id, { onSuccess: () => router.push("/my-cards") });
   };
 
   const handleArchive = async () => {
-    if (
-      !confirm(
-        `Archive deck "${deck.name}"? Its cards return to their collections and are replaced with placeholders.`
-      )
-    ) {
-      return;
-    }
     try {
       const { archived } = await archiveDeck.mutateAsync(deck._id);
       toast.success("Deck archived", {
@@ -116,7 +112,7 @@ export default function DeckPage({ params }: PageProps) {
             onChange={handleMoveToFolder}
             disabled={updateDeck.isPending}
           />
-          <h2 className="mb-2 flex items-baseline gap-2 text-2xl font-bold">
+          <h1 className="mb-2 flex items-baseline gap-2 text-2xl font-bold">
             {getEntityIcon("deck", "h-6 w-6 self-center")}
             {deck.name}
             <span
@@ -125,7 +121,7 @@ export default function DeckPage({ params }: PageProps) {
             >
               {formatDeckCardCount(counts.normal, counts.sideboard)}
             </span>
-          </h2>
+          </h1>
           <p className="text-muted-foreground">{deck.description || "No description provided"}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2 lg:mr-3">
@@ -181,7 +177,7 @@ export default function DeckPage({ params }: PageProps) {
                 variant="outline"
                 size="icon"
                 className="cursor-pointer"
-                onClick={handleArchive}
+                onClick={() => setConfirming("archive")}
                 disabled={archiveDeck.isPending}
                 aria-label="Archive deck"
               >
@@ -210,7 +206,7 @@ export default function DeckPage({ params }: PageProps) {
                 variant="outline"
                 size="icon"
                 className="cursor-pointer"
-                onClick={handleDelete}
+                onClick={() => setConfirming("delete")}
                 aria-label="Delete deck"
               >
                 <Trash2 className="size-[1.2rem]" />
@@ -244,6 +240,26 @@ export default function DeckPage({ params }: PageProps) {
         initialValues={{ name: deck.name, description: deck.description, folder: deck.folder }}
         onSave={(data) => updateDeck.mutate({ deckId: id, ...data })}
         isSaving={updateDeck.isPending}
+      />
+      <ConfirmDialog
+        open={confirming !== null}
+        onOpenChange={(open) => !open && setConfirming(null)}
+        {...(confirming === "archive"
+          ? {
+              title: `Archive ${deck.name}?`,
+              description:
+                "Its cards go back to their collections and are replaced with placeholders, so you can fill the deck again later.",
+              confirmLabel: "Archive deck",
+              onConfirm: handleArchive
+            }
+          : {
+              title: `Delete ${deck.name}?`,
+              description:
+                "The deck and its layout will be deleted. Its cards stay in their collections.",
+              confirmLabel: "Delete deck",
+              destructive: true,
+              onConfirm: handleDelete
+            })}
       />
     </div>
   );

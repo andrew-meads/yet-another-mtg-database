@@ -40,7 +40,7 @@ export default function CardPricesPanel({ card }: { card: SlimMtgCard }) {
   if (card.custom) {
     return (
       <section className="mb-4 rounded-md border p-3 text-sm" data-testid="card-prices-panel">
-        <h4 className="mb-1 font-semibold">Prices</h4>
+        <h3 className="mb-1 font-semibold">Prices</h3>
         <p className="text-muted-foreground">Custom card: it has no market price.</p>
       </section>
     );
@@ -67,7 +67,7 @@ function PricedCardPanel({ card }: { card: SlimMtgCard }) {
       {copies && <YourCopies card={card} selection={copies} quote={quote} />}
 
       <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-        <h4 className="font-semibold">{copies ? "This printing" : "Prices"}</h4>
+        <h3 className="font-semibold">{copies ? "This printing" : "Prices"}</h3>
         <span className="text-muted-foreground flex items-center gap-1.5 text-xs whitespace-nowrap">
           <PriceAgeDot updatedAt={quote?.updatedAt} />
           {age.level === "unknown" ? "never fetched" : `updated ${age.label}`}
@@ -125,7 +125,7 @@ function YourCopies({
   return (
     <div className="mb-3 border-b pb-3" data-testid="your-copies" data-price-kind={view.kind}>
       <div className="mb-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-        <h4 className="font-semibold">
+        <h3 className="font-semibold">
           {count === 1 ? "Your copy" : `Your ${count} copies`}
           {selection.locationName && (
             <span className="text-muted-foreground text-xs font-normal">
@@ -133,7 +133,7 @@ function YourCopies({
               in {selection.locationName}
             </span>
           )}
-        </h4>
+        </h3>
         {view.kind !== "proxy" && (
           <span className="text-muted-foreground flex items-center gap-1.5 text-xs whitespace-nowrap">
             {view.kind === "copy" ? (

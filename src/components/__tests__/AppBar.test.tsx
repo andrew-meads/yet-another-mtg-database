@@ -3,7 +3,13 @@ import { render, screen } from "@testing-library/react";
 
 const h = vi.hoisted(() => ({
   signOut: vi.fn(),
+  pathname: "/search",
   session: { data: null as unknown, status: "unauthenticated" as string }
+}));
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => h.pathname,
+  useRouter: () => ({ push: vi.fn() })
 }));
 
 vi.mock("next-auth/react", () => ({
@@ -22,6 +28,7 @@ import AppBar from "@/components/AppBar";
 
 beforeEach(() => {
   h.session = { data: null, status: "unauthenticated" };
+  h.pathname = "/search";
 });
 
 describe("AppBar auth states", () => {
@@ -30,6 +37,12 @@ describe("AppBar auth states", () => {
     expect(screen.getByText("Login")).toBeInTheDocument();
     expect(screen.queryByText("Sign out")).not.toBeInTheDocument();
     expect(screen.queryByText("Card Search")).not.toBeInTheDocument();
+  });
+
+  it("doesn't offer a Login button on the login page itself", () => {
+    h.pathname = "/login";
+    render(<AppBar />);
+    expect(screen.queryByText("Login")).not.toBeInTheDocument();
   });
 
   it("shows the avatar and nav, and no Login button, when authenticated", () => {

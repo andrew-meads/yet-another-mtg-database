@@ -84,7 +84,9 @@ card, the collection price toggle, the selected-card panel's tab, and the deck-e
   (`DECK_ZOOM_STORAGE_KEY`), read through `clampZoom` so a bad stored value falls back to
   100%. See [Deck-editor zoom](#deck-editor-zoom).
 - **Panel layout**: `react-resizable-panels` `autoSaveId`s `layout/main-panels` and
-  `layout/card-panel`; the selected-card tab under `layout/card-panel-tab`.
+  `layout/card-panel`; the selected-card tab under `layout/card-panel-tab`. The card-details
+  column of `MainWorkspace` starts collapsed while no card is selected and opens at the
+  remembered width when one is; a collapsed width is never saved as that width.
 
 ## Per-tab view state (sessionStorage)
 
@@ -276,7 +278,17 @@ e2e `e2e/deckZoom.spec.ts` (keyboard ends, pointer snap, persistence across relo
 
 **shadcn/ui** (Radix primitives) in `src/components/ui/` + **Tailwind CSS v4** (config in
 `globals.css` / `postcss.config.mjs`, no `tailwind.config`). `mana-font` renders mana
-symbols. `sonner` toasts report every disallowed user action.
+symbols. `sonner` toasts (through the themed `ui/sonner.tsx` `Toaster`, so they follow
+light/dark) report every disallowed user action. Confirmations use
+`src/components/ConfirmDialog.tsx` (an `AlertDialog` whose button names the action, with a
+`destructive` style for irreversible deletes), never `window.confirm()`.
+
+Accessibility conventions (enforced by `e2e/a11y.spec.ts`): every page has one `h1` (a
+`sr-only` one where the design has no visible title) and headings don't skip levels; icon-only
+buttons carry an `aria-label`; form controls are labelled by `htmlFor`/`id` or `aria-label`;
+`ui/slider.tsx` forwards the slider's `aria-label` to its thumbs. Light-mode rarity colours
+for set icons (`--rarity-*-fill` in `globals.css`) are darker than the dark-mode ones so they
+keep 3:1 contrast on white.
 
 `ui/context-menu.tsx` differs from stock shadcn in one way: its items ignore the release of
 any button but the primary one. Radix selects an item when a press that began elsewhere is

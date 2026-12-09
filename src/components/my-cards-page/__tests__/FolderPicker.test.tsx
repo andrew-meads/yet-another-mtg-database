@@ -122,14 +122,14 @@ describe("FolderPicker", () => {
 });
 
 describe("EntityFolderControl", () => {
-  it("shows the entity's folder path, or 'No folder' at the root", () => {
+  it("shows the entity's folder path, or an 'Add to a folder' action at the root", () => {
     const { rerender } = render(
       <EntityFolderControl folder={["Cube"]} entityLabel="deck" onChange={vi.fn()} />
     );
     expect(screen.getByTestId("entity-folder")).toHaveTextContent("Cube");
 
     rerender(<EntityFolderControl folder={undefined} entityLabel="deck" onChange={vi.fn()} />);
-    expect(screen.getByTestId("entity-folder")).toHaveTextContent("No folder");
+    expect(screen.getByTestId("entity-folder")).toHaveTextContent("Add to a folder");
   });
 
   it("moves the entity to the picked folder, and ignores re-picking the current one", async () => {

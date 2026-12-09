@@ -56,7 +56,10 @@ the response is `Cache-Control: private`.
 - `/scan` (`page.tsx`) — camera capture (full-frame, multi-card; a front/back `facingMode`
   toggle when the device has more than one camera; best-effort tap-to-focus) **or**
   uploading an existing image. Both POST the blob via `usePostImageForScan` → `/api/scan`,
-  store the result in `ScanContext`, and route to `/scan/results`.
+  store the result in `ScanContext`, and route to `/scan/results`. If the camera can't
+  start, `cameraErrorMessage` (`src/lib/cameraErrorMessage.ts`) words the error by
+  `getUserMedia`'s error name (blocked permission vs. no camera vs. camera busy), and the
+  upload control becomes a labelled "Upload a photo" button.
 - `/scan/results` (`results/page.tsx`) — overview-first. Every detected card is a
   `ScannedCardTile` in a grid: the crop, a "Likely: <best match>" caption with set symbol
   and collector number (or "No match"), and an "Added ×N" badge once copies have been added.

@@ -81,9 +81,19 @@ export default function EntryDetailsEditor({
   return (
     <div className="grid grid-cols-[auto_1fr_auto_1fr_auto_auto] items-baseline gap-x-4">
       <span className="font-semibold">Notes:</span>
-      <Input value={localNotes} placeholder="Your notes here" onChange={handleNotesChange} />
+      <Input
+        value={localNotes}
+        placeholder="Your notes here"
+        onChange={handleNotesChange}
+        aria-label="Notes"
+      />
       <span className="font-semibold">Tags:</span>
-      <TagInput value={tags || []} predefinedTags={predefinedTags} onChange={handleTagsChange} />
+      <TagInput
+        value={tags || []}
+        predefinedTags={predefinedTags}
+        onChange={handleTagsChange}
+        aria-label="Tags"
+      />
       <span className="font-semibold">Finish / condition:</span>
       <CardAttributePickers
         finish={finish}

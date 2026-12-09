@@ -52,7 +52,7 @@ export default function ScanResultsPage() {
   const openCard = openIndex !== null ? cards[openIndex] : null;
 
   return (
-    <div className="bg-background min-h-screen">
+    <main className="bg-background min-h-screen">
       {/* Header */}
       <div className="bg-background/95 supports-backdrop-filter:bg-background/60 sticky top-0 z-10 border-b backdrop-blur">
         <div className="flex items-center gap-3 p-4">
@@ -64,7 +64,13 @@ export default function ScanResultsPage() {
                 : "No active collection selected"}
             </p>
           </div>
-          <Button variant="ghost" size="icon" onClick={handleClose} className="shrink-0">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={handleClose}
+            className="shrink-0"
+            aria-label="Close results"
+          >
             <X className="size-5" />
           </Button>
         </div>
@@ -124,6 +130,6 @@ export default function ScanResultsPage() {
           />
         )}
       </Sheet>
-    </div>
+    </main>
   );
 }
