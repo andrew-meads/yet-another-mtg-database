@@ -83,10 +83,14 @@ card, the collection price toggle, the selected-card panel's tab, and the deck-e
 - **Deck-editor zoom**: one value for every deck under `"deck-view-zoom"`
   (`DECK_ZOOM_STORAGE_KEY`), read through `clampZoom` so a bad stored value falls back to
   100%. See [Deck-editor zoom](#deck-editor-zoom).
-- **Panel layout**: `react-resizable-panels` `autoSaveId`s `layout/main-panels` and
-  `layout/card-panel`; the selected-card tab under `layout/card-panel-tab`. The card-details
-  column of `MainWorkspace` starts collapsed while no card is selected and opens at the
-  remembered width when one is; a collapsed width is never saved as that width.
+- **Panel layout** (`react-resizable-panels` v4): `MainWorkspace` keeps the card-details
+  column's width (a percentage) under `layout/main-panels` itself (`storedDetailsWidth`
+  also accepts the pre-v4 `[details, content]` array); the image/details split is saved by
+  the library's `useDefaultLayout` (`react-resizable-panels:layout/card-panel`); the
+  selected-card tab under `layout/card-panel-tab`. The card-details column starts collapsed
+  while no card is selected and opens at the remembered width when one is; a collapsed
+  width is never saved as that width. v4 reads bare numeric sizes as **pixels**, so panel
+  sizes are written as `"20%"` strings, and panels need an `id` to appear in a layout.
 
 ## Per-tab view state (sessionStorage)
 
@@ -140,7 +144,7 @@ Tabs replaced the former three-way vertical split (image / locations / text), wh
 sideways and the rules text below the fold; each tab now gets the whole lower pane. Radix
 unmounts inactive tab content, so the Copies and Prices tabs fetch only when shown. The
 split layout is a vertical `ResizablePanelGroup` persisted by react-resizable-panels
-itself via `autoSaveId` (**`layout/card-panel`**; image pane `collapsible`, min 20%, tabs
+itself via `useDefaultLayout` (**`layout/card-panel`**; image pane `collapsible`, min 20%, tabs
 min 25%), and the last tab is remembered under **`layout/card-panel-tab`**
 (`useLocalStorage`; unknown values fall back to Text).
 
@@ -276,8 +280,11 @@ e2e `e2e/deckZoom.spec.ts` (keyboard ends, pointer snap, persistence across relo
 
 ## UI toolkit
 
-**shadcn/ui** (Radix primitives) in `src/components/ui/` + **Tailwind CSS v4** (config in
-`globals.css` / `postcss.config.mjs`, no `tailwind.config`). `mana-font` renders mana
+**shadcn/ui** (shadcn CLI 4.x, `new-york` style, Radix base) in `src/components/ui/` +
+**Tailwind CSS v4** (config in `globals.css` / `postcss.config.mjs`, no `tailwind.config`).
+Components import Radix from the unified `radix-ui` package and `cn` from shadcn's `cn`
+package (which replaced clsx + tailwind-merge; `@/lib/utils` re-exports it for app code).
+A single `TooltipProvider` in `src/context/Providers.tsx` serves every `Tooltip`. `mana-font` renders mana
 symbols. `sonner` toasts (through the themed `ui/sonner.tsx` `Toaster`, so they follow
 light/dark) report every disallowed user action. Confirmations use
 `src/components/ConfirmDialog.tsx` (an `AlertDialog` whose button names the action, with a
@@ -289,6 +296,11 @@ buttons carry an `aria-label`; form controls are labelled by `htmlFor`/`id` or `
 `ui/slider.tsx` forwards the slider's `aria-label` to its thumbs. Light-mode rarity colours
 for set icons (`--rarity-*-fill` in `globals.css`) are darker than the dark-mode ones so they
 keep 3:1 contrast on white.
+
+Regenerating components (`npx shadcn add <name> --overwrite`, then Prettier) overwrites three
+deliberate local changes, each marked "Local change to the shadcn component" in its file:
+`ui/slider.tsx` (labels on the thumbs, `thumbProps`), `ui/table.tsx` (`stickyHeader`,
+`containerRef`) and `ui/context-menu.tsx`, below. Check `git diff` for them afterwards.
 
 `ui/context-menu.tsx` differs from stock shadcn in one way: its items ignore the release of
 any button but the primary one. Radix selects an item when a press that began elsewhere is

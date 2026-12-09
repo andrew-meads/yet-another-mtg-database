@@ -1,8 +1,8 @@
 "use client";
 
 import type React from "react";
-import { useEffect, useRef } from "react";
-import type { ImperativePanelHandle } from "react-resizable-panels";
+import { useEffect } from "react";
+import { usePanelRef } from "react-resizable-panels";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
 import CardDetailsPanel from "@/components/card-details/CardDetailsPanel";
 import { useCardSelection } from "@/context/CardSelectionContext";
@@ -14,9 +14,23 @@ import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useMounted } from "@/hooks/useMounted";
 
 /**
- * localStorage key for persisting desktop panel layout sizes
+ * react-resizable-panels v4 makes each panel's inner element `overflow: auto`; this content
+ * scrolls inside its own regions (as under v3), so the panel itself must not.
+ */
+const PANEL_STYLE = { overflow: "hidden" } as const;
+
+/**
+ * localStorage key for the card-details column's width (a percentage of the workspace).
+ * Before react-resizable-panels v4 it held `[details, content]`; that still reads fine.
  */
 const STORAGE_KEY = "layout/main-panels";
+const DEFAULT_DETAILS_WIDTH = 20;
+
+/** The remembered details width from whatever is stored, or the default. */
+export function storedDetailsWidth(stored: unknown): number {
+  const width = Array.isArray(stored) ? stored[0] : stored;
+  return typeof width === "number" && width >= 15 && width <= 70 ? width : DEFAULT_DETAILS_WIDTH;
+}
 
 /**
  * MainWorkspace Component
@@ -69,8 +83,12 @@ function DesktopMainWorkspace({ children }: React.PropsWithChildren) {
   const { selectedCard } = useCardSelection();
   const { open: docsOpen } = useSearchDocs();
   const { open: chatOpen } = useAiChat();
-  const [layout, setLayout] = useLocalStorage<number[]>(STORAGE_KEY, [20, 80]);
-  const detailsRef = useRef<ImperativePanelHandle>(null);
+  const [stored, setStored] = useLocalStorage<number | number[]>(
+    STORAGE_KEY,
+    DEFAULT_DETAILS_WIDTH
+  );
+  const detailsWidth = storedDetailsWidth(stored);
+  const detailsRef = usePanelRef();
   const hasCard = selectedCard !== null;
 
   // With nothing selected the details column would only hold an empty state, so it starts
@@ -80,26 +98,29 @@ function DesktopMainWorkspace({ children }: React.PropsWithChildren) {
     const panel = detailsRef.current;
     if (!panel) return;
     if (!hasCard) panel.collapse();
-    else if (panel.isCollapsed()) panel.resize(layout[0] > 0 ? layout[0] : 20);
-    // layout is read, not tracked: resizing must not re-run this.
+    else if (panel.isCollapsed()) panel.resize(`${detailsWidth}%`);
+    // detailsWidth is read, not tracked: resizing must not re-run this.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasCard]);
 
   return (
     <div className="flex size-full gap-2">
       <ResizablePanelGroup
-        direction="horizontal"
-        onLayout={(sizes) => {
+        orientation="horizontal"
+        onLayoutChanged={(layout) => {
           // Don't remember the collapsed state as the width to come back to.
-          if (sizes[0] > 0) setLayout(sizes);
+          if (layout.details > 0) setStored(layout.details);
         }}
         className="min-w-0 flex-1 rounded-md border"
       >
         {/* Left: Card Details — image on top, tabbed text/copies/prices below (CardDetailsPanel) */}
         <ResizablePanel
-          ref={detailsRef}
-          defaultSize={hasCard ? layout[0] : 0}
-          minSize={15}
+          style={PANEL_STYLE}
+          id="details"
+          panelRef={detailsRef}
+          // v4 reads bare numbers as pixels, so sizes are "%" strings.
+          defaultSize={hasCard ? `${detailsWidth}%` : "0%"}
+          minSize="15%"
           collapsible
           data-testid="card-details-column"
         >
@@ -118,7 +139,13 @@ function DesktopMainWorkspace({ children }: React.PropsWithChildren) {
         <ResizableHandle withHandle />
 
         {/* Right: Page content (search or other) */}
-        <ResizablePanel defaultSize={hasCard ? layout[1] : 100} minSize={30} className="p-2">
+        <ResizablePanel
+          style={PANEL_STYLE}
+          id="content"
+          defaultSize={hasCard ? `${100 - detailsWidth}%` : "100%"}
+          minSize="30%"
+          className="p-2"
+        >
           {children}
         </ResizablePanel>
       </ResizablePanelGroup>

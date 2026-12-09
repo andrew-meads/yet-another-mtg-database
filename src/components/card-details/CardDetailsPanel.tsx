@@ -10,8 +10,15 @@ import { useCardLocations } from "@/hooks/react-query/useCardLocations";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { cn } from "@/lib/utils";
 import { SlimMtgCard } from "@/types/MtgCard";
+import { useDefaultLayout } from "react-resizable-panels";
 
-/** localStorage key (via react-resizable-panels' `autoSaveId`) for the image/details split. */
+/**
+ * react-resizable-panels v4 makes each panel's inner element `overflow: auto`; this content
+ * scrolls inside its own regions (as under v3), so the panel itself must not.
+ */
+const PANEL_STYLE = { overflow: "hidden" } as const;
+
+/** localStorage key (via react-resizable-panels' `useDefaultLayout`) for the image/details split. */
 export const CARD_PANEL_LAYOUT_KEY = "layout/card-panel";
 /** localStorage key remembering which details tab was last open. */
 export const CARD_PANEL_TAB_KEY = "layout/card-panel-tab";
@@ -35,16 +42,24 @@ interface CardDetailsPanelProps {
  * whose ratio is remembered.
  */
 export default function CardDetailsPanel({ card, className }: CardDetailsPanelProps) {
+  const { defaultLayout, onLayoutChanged } = useDefaultLayout({
+    id: CARD_PANEL_LAYOUT_KEY,
+    storage: typeof window === "undefined" ? undefined : window.localStorage
+  });
+
   return (
     <ResizablePanelGroup
-      direction="vertical"
-      autoSaveId={CARD_PANEL_LAYOUT_KEY}
+      orientation="vertical"
+      defaultLayout={defaultLayout}
+      onLayoutChanged={onLayoutChanged}
       className={className}
     >
       {/* Top: card image — collapsible so the details can take the whole column. */}
       <ResizablePanel
-        defaultSize={50}
-        minSize={20}
+        style={PANEL_STYLE}
+        id="image"
+        defaultSize="50%"
+        minSize="20%"
         collapsible
         className="overflow-hidden p-3"
         data-testid="card-image-pane"
@@ -65,7 +80,7 @@ export default function CardDetailsPanel({ card, className }: CardDetailsPanelPr
       <ResizableHandle withHandle />
 
       {/* Bottom: the tabbed details, filling whatever height is left. */}
-      <ResizablePanel defaultSize={50} minSize={25}>
+      <ResizablePanel style={PANEL_STYLE} id="details" defaultSize="50%" minSize="25%">
         <CardDetailsTabs card={card} className="h-full" />
       </ResizablePanel>
     </ResizablePanelGroup>

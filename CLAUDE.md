@@ -163,6 +163,9 @@ These bite across features. The docs explain the why.
 - Remote image hosts are allow-listed in `next.config.ts`; add new hosts there.
 - Runtime request validation uses zod; schemas live next to the persistence helpers they
   protect.
-- UI is shadcn/ui (Radix) in `src/components/ui/` + Tailwind CSS v4 (no `tailwind.config`).
+- UI is shadcn/ui (CLI 4.x; unified `radix-ui` package, `cn` from the `cn` package) in
+  `src/components/ui/` + Tailwind CSS v4 (no `tailwind.config`). `ui/slider.tsx`,
+  `ui/table.tsx` and `ui/context-menu.tsx` carry local changes that regenerating overwrites
+  (see [docs/client-state.md](docs/client-state.md#ui-toolkit)).
 - `package.json` `overrides` pins exceljs's transitive `uuid`; keep it until exceljs
   updates its own dependency.

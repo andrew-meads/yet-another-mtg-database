@@ -1,7 +1,7 @@
 import { SlimMtgCard } from "@/types/MtgCard";
-import clsx from "clsx";
 import styles from "./CardTextView.module.css";
 import { Fragment } from "react/jsx-runtime";
+import { clsx } from "cn";
 
 /**
  * Interface representing a single face of a Magic: The Gathering card.

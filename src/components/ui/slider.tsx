@@ -1,9 +1,8 @@
 "use client";
 
 import * as React from "react";
-import * as SliderPrimitive from "@radix-ui/react-slider";
-
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
+import { Slider as SliderPrimitive } from "radix-ui";
 
 function Slider({
   className,
@@ -19,6 +18,7 @@ function Slider({
    * Extra props for every thumb (the element with role="slider"). The slider's
    * `aria-label` goes on the thumbs (unless this sets its own), not the root: the
    * thumb is what assistive tech announces, and a role-less root may not carry one.
+   * (Local change to the shadcn component; keep it when regenerating.)
    */
   thumbProps?: React.ComponentProps<typeof SliderPrimitive.Thumb>;
 }) {

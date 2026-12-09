@@ -1,11 +1,11 @@
 "use client";
 
 import { SlimMtgCard } from "@/types/MtgCard";
-import clsx from "clsx";
 import { useState } from "react";
 import Image from "next/image";
 import { ImageIcon } from "lucide-react";
 import { useNewCardDragSource } from "@/hooks/drag-drop/useNewCardDragSource";
+import { clsx } from "cn";
 
 /**
  * Available image size variants from Scryfall API

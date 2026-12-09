@@ -17,7 +17,9 @@ The suite (Vitest 4 + Playwright) lives in three Vitest projects plus E2E. Confi
 - **`jsdom`** (jsdom) — components, hooks, contexts, and app pages (`src/app/**`) via
   Testing Library + MSW. Global mocks (`next/navigation`, `next/image`, `matchMedia`)
   in `vitest.setup.jsdom.ts`; the `next/image` mock renders `unoptimized` as
-  `data-unoptimized="true"`.
+  `data-unoptimized="true"`. The setup also wraps every Testing Library `render` in a
+  `TooltipProvider` (as `Providers` does in the app), so components with tooltips render
+  without one of their own; a test's own `wrapper` goes inside it.
 
 ## E2E (`e2e/`, Playwright)
 

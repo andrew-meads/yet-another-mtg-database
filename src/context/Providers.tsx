@@ -13,6 +13,7 @@ import { ScanContextProvider } from "@/context/ScanContext";
 import { SettingsProvider } from "@/context/SettingsContext";
 import { SearchDocsProvider } from "@/context/SearchDocsContext";
 import { AiChatProvider } from "@/context/AiChatContext";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 export function Providers({
   children,
@@ -31,7 +32,10 @@ export function Providers({
                 <SettingsProvider>
                   <SearchDocsProvider>
                     <AiChatProvider>
-                      <ScanContextProvider>{children}</ScanContextProvider>
+                      <ScanContextProvider>
+                        {/* One provider for every tooltip, so moving between them skips the delay. */}
+                        <TooltipProvider>{children}</TooltipProvider>
+                      </ScanContextProvider>
                     </AiChatProvider>
                   </SearchDocsProvider>
                 </SettingsProvider>

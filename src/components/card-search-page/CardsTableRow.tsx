@@ -20,10 +20,10 @@ import { useOpenEntitiesContext } from "@/context/OpenEntitiesContext";
 import { useSearchAddMeta } from "@/context/SearchAddMetaContext";
 import { getEntityIcon } from "@/lib/collectionUtils";
 import { Ghost, Plus } from "lucide-react";
-import clsx from "clsx";
 import { SetSvg } from "@/components/SetSvg";
 import PriceTag from "@/components/pricing/PriceTag";
 import { PriceQuote } from "@/types/CardPrice";
+import { clsx } from "cn";
 
 /**
  * Props for CardsTableRow component

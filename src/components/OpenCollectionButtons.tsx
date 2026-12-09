@@ -29,9 +29,9 @@ import { FolderNode, buildFolderTree, compareNames } from "@/lib/folders";
 import { X, Star, Pin, ChevronDown, CirclePlus, Folder } from "lucide-react";
 import { useEntityButtonDropTarget } from "@/hooks/drag-drop/useEntityButtonDropTarget";
 import { useDragLayer } from "react-dnd";
-import clsx from "clsx";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Separator } from "./ui/separator";
+import { clsx } from "cn";
 
 /** Gap between the inline buttons (Tailwind `gap-2`), used when fitting them. */
 const BUTTON_GAP_PX = 8;

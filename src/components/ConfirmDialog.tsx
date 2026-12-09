@@ -10,7 +10,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle
 } from "@/components/ui/alert-dialog";
-import { buttonVariants } from "@/components/ui/button";
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -47,7 +46,7 @@ export default function ConfirmDialog({
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
-            className={destructive ? buttonVariants({ variant: "destructive" }) : undefined}
+            variant={destructive ? "destructive" : "default"}
             onClick={onConfirm}
             data-testid="confirm-dialog-confirm"
           >
