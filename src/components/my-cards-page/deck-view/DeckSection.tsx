@@ -130,7 +130,7 @@ export default function DeckSection({
           )}
         />
       )}
-      <div ref={previewRef} className="flex items-center gap-2">
+      <div ref={previewRef} className="flex flex-wrap items-center gap-2">
         {canReorder && (
           <button
             type="button"

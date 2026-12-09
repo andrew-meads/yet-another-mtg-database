@@ -66,7 +66,7 @@ vi.mock("@/hooks/useServerSetting", () => ({
 }));
 
 import { OpenEntitiesProvider } from "@/context/OpenEntitiesContext";
-import OpenCollectionButtons from "@/components/OpenCollectionButtons";
+import OpenCollectionButtons, { countFitting } from "@/components/OpenCollectionButtons";
 
 function renderButtons() {
   return render(
@@ -367,5 +367,22 @@ describe("OpenCollectionButtons", () => {
     expect(dropZone).not.toBeNull();
     // Drop zone is visible (invisible class removed when dragging).
     expect(dropZone).not.toHaveClass("invisible");
+  });
+});
+
+describe("countFitting", () => {
+  it("counts the leading buttons that fit, including the gaps between them", () => {
+    expect(countFitting([100, 100, 100], 316, 8)).toBe(3);
+    expect(countFitting([100, 100, 100], 315, 8)).toBe(2);
+    expect(countFitting([100, 100, 100], 100, 8)).toBe(1);
+    expect(countFitting([100, 100, 100], 99, 8)).toBe(0);
+  });
+
+  it("stops at the first button that doesn't fit, even if a later one would", () => {
+    expect(countFitting([50, 200, 20], 100, 8)).toBe(1);
+  });
+
+  it("fits everything when there is nothing to fit", () => {
+    expect(countFitting([], 0, 8)).toBe(0);
   });
 });

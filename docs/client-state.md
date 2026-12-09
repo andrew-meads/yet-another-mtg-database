@@ -33,7 +33,14 @@ Provider in `src/context/QueryProvider.tsx`; all providers composed in
   (`compareNames`: case-insensitive, numeric-aware). Each row has a pin toggle — a filled pin
   when pinned (click to unpin), disabled for the active collection/deck, which are always
   pinned. A folder holding the current page is highlighted, and the More trigger is
-  highlighted when the current page is an unpinned entity. Its `{ id, kind }` refs are server-synced via
+  highlighted when the current page is an entity without a visible inline button.
+  **Overflow:** `OpenCollectionButtons` measures the pinned buttons (all stay mounted; a
+  `ResizeObserver` on the strip re-fits on resize) and shows only the leading ones that fit
+  beside More (`countFitting`); the rest get `data-overflowed`, are `invisible`/`inert` and
+  absolutely positioned, and are reached through More — so pins never slide under the
+  controls on the right. Below `lg` the Card Search / Scan / My cards links show icons only,
+  and below `2xl` the title is the short "YAMTG DB", to leave the pins room. Each pin's
+  unpin x is its own button beside the link (never nested inside it). Its `{ id, kind }` refs are server-synced via
   `useServerSetting("pinnedEntities", …)`, seeded once from the pinned entries of the legacy
   `openEntities` section (`migrate`) and union-merged with pins made while the settings query
   was in flight. Exposes `pinnedEntities` (active collection, active deck, then pin order) /

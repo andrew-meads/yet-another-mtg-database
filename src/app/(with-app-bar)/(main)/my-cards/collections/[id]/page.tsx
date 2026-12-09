@@ -71,8 +71,8 @@ function CollectionPageContent({ id }: { id: string }) {
 
   return (
     <div className="mx-auto flex h-full flex-col space-y-6">
-      <div className="flex shrink-0 items-start justify-between">
-        <div className="min-w-0">
+      <div className="flex shrink-0 flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <div className="min-w-64 flex-1">
           <EntityFolderControl
             folder={collection.folder}
             entityLabel="collection"

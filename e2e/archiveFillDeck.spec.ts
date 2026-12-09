@@ -26,7 +26,7 @@ test("archiving swaps real cards for placeholders; filling swaps them back", asy
   const archived = page.waitForResponse(
     (r) => r.request().method() === "POST" && r.url().includes(`/api/decks/${afDeckId}/archive`)
   );
-  await page.getByLabel("Archive deck").click();
+  await page.getByLabel("Archive deck", { exact: true }).click();
   await archived;
 
   // The decklist is intact, but the card is now an ephemeral placeholder…
@@ -42,7 +42,7 @@ test("archiving swaps real cards for placeholders; filling swaps them back", asy
   // Fill the deck back from the active collection.
   await page.goto(`/my-cards/decks/${afDeckId}`);
   await expect(ephemeralBadges(page)).toHaveCount(1, { timeout: 15_000 });
-  await page.getByLabel("Fill deck").click();
+  await page.getByLabel("Fill deck", { exact: true }).click();
 
   const candidate = page.locator('[data-testid^="fill-candidate-"]');
   await expect(candidate).toHaveCount(1, { timeout: 15_000 });

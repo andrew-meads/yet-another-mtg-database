@@ -30,12 +30,34 @@ import { X, Star, Pin, ChevronDown, CirclePlus, Folder } from "lucide-react";
 import { useEntityButtonDropTarget } from "@/hooks/drag-drop/useEntityButtonDropTarget";
 import { useDragLayer } from "react-dnd";
 import clsx from "clsx";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Separator } from "./ui/separator";
+
+/** Gap between the inline buttons (Tailwind `gap-2`), used when fitting them. */
+const BUTTON_GAP_PX = 8;
+
+/**
+ * How many of `items` (in order) fit, side by side with `gap` between them, in
+ * `available` pixels. Pure, so the fitting rule is unit-testable without a layout engine.
+ */
+export function countFitting(widths: number[], available: number, gap: number): number {
+  let used = 0;
+  for (let i = 0; i < widths.length; i++) {
+    used += widths[i] + (i > 0 ? gap : 0);
+    if (used > available) return i;
+  }
+  return widths.length;
+}
 
 /**
  * The app-bar entities: pinned collections/decks render inline as drop targets; every
  * collection and deck — pinned or not — is also listed in a "More" dropdown
  * (navigable, but not drop targets), where pins can be toggled.
+ *
+ * Pinned buttons that don't fit the bar's width are hidden rather than allowed to slide
+ * under the controls to their right; they stay reachable through "More". All of them
+ * stay mounted (the overflowed ones absolutely positioned and `invisible`) so every
+ * button's natural width can be measured whatever the bar's current width.
  */
 export default function OpenCollectionButtons() {
   const { pinnedEntities, unpinnedEntities } = useOpenEntitiesContext();
@@ -45,17 +67,58 @@ export default function OpenCollectionButtons() {
   // Only NEW_CARD / PHYSICAL_CARD drags exist, so a plain isDragging() is sufficient.
   const isDragging = useDragLayer((monitor) => monitor.isDragging());
 
+  const containerRef = useRef<HTMLDivElement>(null);
+  const moreRef = useRef<HTMLDivElement>(null);
+  const [visibleCount, setVisibleCount] = useState(Infinity);
+  const pinnedKey = pinnedEntities.map((e) => `${e._id}:${e.name}:${e.isActive}`).join("|");
+
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const fit = () => {
+      // No layout (e.g. not yet attached, or jsdom): show everything.
+      if (container.clientWidth === 0) {
+        setVisibleCount(Infinity);
+        return;
+      }
+      const buttons = Array.from(
+        container.querySelectorAll<HTMLElement>("[data-pinned-entity-button]")
+      );
+      const widths = buttons.map((el) => el.getBoundingClientRect().width);
+      // Everything left of the pins (the separator) plus the More menu and its gap.
+      const reserved =
+        (moreRef.current?.getBoundingClientRect().width ?? 0) +
+        BUTTON_GAP_PX +
+        (buttons[0]?.offsetLeft ?? 0);
+      setVisibleCount(countFitting(widths, container.clientWidth - reserved, BUTTON_GAP_PX));
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [pinnedKey]);
+
   if (pinnedEntities.length === 0 && unpinnedEntities.length === 0) return null;
 
+  const overflowedIds = new Set(pinnedEntities.slice(visibleCount).map((e) => e._id));
+
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-2">
+    <div ref={containerRef} className="relative flex min-w-0 flex-1 items-center gap-2">
       <Separator orientation="vertical" className="bg-foreground/20 mx-1 h-6! shrink-0" />
-      <div className="flex min-w-0 items-center gap-2 transition-all">
-        {pinnedEntities.map((entity) => (
-          <OpenEntityButton key={entity._id} entity={entity} isDragging={isDragging} />
-        ))}
+      {pinnedEntities.map((entity) => (
+        <OpenEntityButton
+          key={entity._id}
+          entity={entity}
+          isDragging={isDragging}
+          overflowed={overflowedIds.has(entity._id)}
+        />
+      ))}
+      <div ref={moreRef} className="shrink-0">
+        <MoreEntitiesMenu
+          entities={[...pinnedEntities, ...unpinnedEntities]}
+          overflowedIds={overflowedIds}
+        />
       </div>
-      <MoreEntitiesMenu entities={[...pinnedEntities, ...unpinnedEntities]} />
     </div>
   );
 }
@@ -63,12 +126,15 @@ export default function OpenCollectionButtons() {
 interface OpenEntityButtonProps {
   entity: OpenEntitySummary;
   isDragging: boolean;
+  /** Doesn't fit the bar: kept mounted for measuring, but hidden and inert. */
+  overflowed: boolean;
 }
 
-function OpenEntityButton({ entity, isDragging }: OpenEntityButtonProps) {
+function OpenEntityButton({ entity, isDragging, overflowed }: OpenEntityButtonProps) {
   const pathname = usePathname();
   const { setActiveEntity, unpinEntity } = useOpenEntitiesContext();
   const href = entityHref(entity);
+  const variant = pathname === href ? "default" : "outline";
 
   const { isOver, dropRef } = useEntityButtonDropTarget(entity);
   // The active entity is always pinned, so it has no unpin affordances.
@@ -77,43 +143,63 @@ function OpenEntityButton({ entity, isDragging }: OpenEntityButtonProps) {
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
-        <div data-testid={`open-entity-${entity._id}`} className="relative shrink-0 transition-all">
+        <div
+          data-testid={`open-entity-${entity._id}`}
+          data-pinned-entity-button=""
+          data-overflowed={overflowed ? "" : undefined}
+          aria-hidden={overflowed || undefined}
+          inert={overflowed}
+          className={clsx(
+            "flex shrink-0 transition-all",
+            overflowed ? "invisible absolute top-0 left-0" : "relative"
+          )}
+        >
           <Button
-            variant={pathname === href ? "default" : "outline"}
+            variant={variant}
             size="sm"
-            className={clsx("gap-1.5 pr-2 transition-all", isDragging && "rounded-b-none")}
+            className={clsx(
+              "gap-1.5 transition-all",
+              !isActiveEntity && "rounded-r-none border-r-0 pr-1.5",
+              isDragging && "rounded-b-none"
+            )}
             asChild
           >
             <Link href={href}>
               <span>{getEntityIcon(entity.kind)}</span>
               <span>{entity.name}</span>
-              {isActiveEntity ? (
-                <Star className="size-3 fill-current" />
-              ) : (
-                <button
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    unpinEntity(entity._id);
-                  }}
-                  className="ml-1 rounded-sm opacity-70 transition-opacity hover:opacity-100"
-                  aria-label={`Unpin ${entity.name}`}
-                >
-                  <X className="size-3" />
-                </button>
+              {isActiveEntity && (
+                <>
+                  <Star className="size-3 fill-current" aria-hidden />
+                  <span className="sr-only">(active)</span>
+                </>
               )}
             </Link>
           </Button>
+          {!isActiveEntity && (
+            <Button
+              variant={variant}
+              size="sm"
+              onClick={() => unpinEntity(entity._id)}
+              className={clsx(
+                "w-7 rounded-l-none border-l-0 px-0 opacity-80 hover:opacity-100",
+                isDragging && "rounded-b-none"
+              )}
+              aria-label={`Unpin ${entity.name}`}
+              title={`Unpin ${entity.name}`}
+            >
+              <X className="size-3.5" />
+            </Button>
+          )}
 
           {/* Drop zone — absolutely positioned below the button. Invisible and
               non-interactive until a drag starts, then becomes a labelled target. */}
           <div
             ref={dropRef}
             data-testid={`drop-zone-${entity._id}`}
-            data-drag-active={isDragging ? "" : undefined}
+            data-drag-active={isDragging && !overflowed ? "" : undefined}
             className={clsx(
               "absolute top-full left-0 h-20 w-full rounded-b-md border-x border-b",
-              !isDragging && "pointer-events-none invisible",
+              (!isDragging || overflowed) && "pointer-events-none invisible",
               isOver
                 ? "border-primary bg-primary/50"
                 : "border-primary/50 bg-primary/20 border-dashed"
@@ -148,6 +234,8 @@ function OpenEntityButton({ entity, isDragging }: OpenEntityButtonProps) {
 
 interface MoreEntitiesMenuProps {
   entities: OpenEntitySummary[];
+  /** Pinned entities whose inline button didn't fit the bar. */
+  overflowedIds: Set<string>;
 }
 
 /**
@@ -158,13 +246,15 @@ interface MoreEntitiesMenuProps {
  * Rows here are intentionally not drop targets — pin an entity to make it a
  * droppable inline button.
  */
-function MoreEntitiesMenu({ entities }: MoreEntitiesMenuProps) {
+function MoreEntitiesMenu({ entities, overflowedIds }: MoreEntitiesMenuProps) {
   const pathname = usePathname();
   const { isPinned } = useOpenEntitiesContext();
   const tree = buildFolderTree(entities);
-  // Highlight the trigger when the current page belongs to an entity that isn't
-  // inline (a pinned one's own button is highlighted instead).
-  const containsCurrentPage = entities.some((e) => !isPinned(e._id) && pathname === entityHref(e));
+  // Highlight the trigger when the current page belongs to an entity without a visible
+  // inline button (unpinned, or pinned but overflowed); otherwise that button is.
+  const containsCurrentPage = entities.some(
+    (e) => (!isPinned(e._id) || overflowedIds.has(e._id)) && pathname === entityHref(e)
+  );
 
   return (
     <DropdownMenu>

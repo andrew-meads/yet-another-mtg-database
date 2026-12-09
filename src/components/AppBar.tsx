@@ -13,7 +13,16 @@ import {
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { LogIn, LogOut, Camera, Search, FolderOpen, Settings, Layers } from "lucide-react";
+import {
+  LogIn,
+  LogOut,
+  Camera,
+  Search,
+  FolderOpen,
+  Settings,
+  Layers,
+  type LucideIcon
+} from "lucide-react";
 import Image from "next/image";
 
 export default function AppBar() {
@@ -35,8 +44,8 @@ export default function AppBar() {
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 flex-1 items-center gap-4">
             <h1 className="text-foreground shrink-0 text-2xl font-bold">
-              <span className="hidden xl:inline">Yet another MTG Database</span>
-              <span className="xl:hidden">YAMTG DB</span>
+              <span className="hidden 2xl:inline">Yet another MTG Database</span>
+              <span className="2xl:hidden" title="Yet another MTG Database">YAMTG DB</span>
             </h1>
             <nav aria-label="Primary" className="flex min-w-0 flex-1 items-center gap-2">
               {status === "authenticated" && <MainNav pathname={pathname} />}
@@ -131,27 +140,48 @@ function MainNav({ pathname }: { pathname: string }) {
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2">
       <div className="flex shrink-0 items-center gap-2">
-        <Button asChild variant={pathname === "/search" ? "default" : "outline"} size="sm">
-          <Link href="/search">
-            <Search className="mr-2 size-4" />
-            Card Search
-          </Link>
-        </Button>
-        <Button asChild variant={pathname === "/scan" ? "default" : "outline"} size="sm">
-          <Link href="/scan">
-            <Camera className="mr-2 size-4" />
-            Scan
-          </Link>
-        </Button>
-        <Button asChild variant={pathname === "/my-cards" ? "default" : "outline"} size="sm">
-          <Link href="/my-cards">
-            <FolderOpen className="mr-2 size-4" />
-            My cards
-          </Link>
-        </Button>
+        {NAV_LINKS.map(({ href, label, Icon }) => (
+          <NavLink key={href} href={href} label={label} Icon={Icon} active={pathname === href} />
+        ))}
       </div>
 
       <OpenCollectionButtons />
     </div>
+  );
+}
+
+const NAV_LINKS = [
+  { href: "/search", label: "Card Search", Icon: Search },
+  { href: "/scan", label: "Scan", Icon: Camera },
+  { href: "/my-cards", label: "My cards", Icon: FolderOpen }
+] as const;
+
+/**
+ * A page link in the app bar. Below `lg` the label is visually hidden (icon only, with a
+ * tooltip) so the pinned collections and decks keep some room on narrow windows.
+ */
+function NavLink({
+  href,
+  label,
+  Icon,
+  active
+}: {
+  href: string;
+  label: string;
+  Icon: LucideIcon;
+  active: boolean;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button asChild variant={active ? "default" : "outline"} size="sm">
+          <Link href={href} aria-current={active ? "page" : undefined}>
+            <Icon className="size-4" aria-hidden />
+            <span className="max-lg:sr-only">{label}</span>
+          </Link>
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent className="lg:hidden">{label}</TooltipContent>
+    </Tooltip>
   );
 }

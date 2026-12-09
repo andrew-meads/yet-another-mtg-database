@@ -107,8 +107,9 @@ export default function DeckPage({ params }: PageProps) {
 
   return (
     <div className="mx-auto flex h-full flex-col space-y-6">
-      <div className="flex shrink-0 items-start justify-between">
-        <div className="min-w-0">
+      {/* Wraps: on a narrow pane the toolbar drops below the title instead of squeezing it. */}
+      <div className="flex shrink-0 flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <div className="min-w-64 flex-1">
           <EntityFolderControl
             folder={deck.folder}
             entityLabel="deck"
@@ -127,7 +128,7 @@ export default function DeckPage({ params }: PageProps) {
           </h2>
           <p className="text-muted-foreground">{deck.description || "No description provided"}</p>
         </div>
-        <div className="flex items-center gap-2 lg:mr-3">
+        <div className="flex shrink-0 items-center gap-2 lg:mr-3">
           <DeckZoomSlider zoom={zoom} onZoomChange={setZoom} className="mr-2" />
           <Tooltip>
             <TooltipTrigger asChild>
