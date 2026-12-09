@@ -93,7 +93,7 @@ deck: the deck `cards` `op:"remove"` deletes an ephemeral card instead of cleari
 and `DELETE /api/decks/[id]` deletes its ephemeral cards (collection-backed cards just lose
 their deck).
 
-In the deck view they carry a corner `Sparkles` badge (`DeckColumn.tsx`) and may only be
+In the deck view they carry a corner `Ghost` badge (`DeckColumn.tsx`) and may only be
 **reordered within their own deck** — dropping them on a collection or a different deck is
 a no-op (guarded in `useDropDispatch` + the drop targets' `canDrop`; ephemeral state flows
 via `PhysicalCardDragItem.isEphemeral`).
@@ -104,6 +104,49 @@ The create-any-card-as-ephemeral primitive is generic; its consumers are the per
 `GET /api/cards/basic-lands`), the search page's **shift+d** / "Add to active deck
 (ephemeral)" quick-add, deck archiving (below), and the AI proposal card's "Placeholder"
 action.
+
+**Converting a single deck card** (deck card right-click menu, `DeckColumn.tsx`). Every
+conversion keeps the card's exact place in the deck.
+Each menu item has a muted second line (`MenuItemLabel`) saying what it does, naming the
+card's collection where it matters ("Remove from deck" says the card stays in its
+collection). An ephemeral card has no "Remove from deck": taking it out of the deck deletes it,
+so its menu offers that as "Delete card permanently" (the same deck `remove` op). Both
+cards' "Delete card permanently" items are styled destructive.
+
+Ephemeral cards get two ways to become real, worded to make clear which one creates a card:
+
+- **Add as new card to <active collection>**: the bulk collection move
+  (`PATCH /api/physical-cards` via `useMovePhysicalCards`) sets `collectionId` to the active
+  collection, so the ephemeral copy itself becomes a new collection card. The deck
+  assignment is untouched, so no array write is needed.
+- **Use a card already in <active collection>…**: opens `FillDeckDialog` scoped to this one
+  card (`ephemeralId` prop; `buildFillGroups(..., { onlyEphemeralIds })`). It lists the
+  active collection's copies of the same card (any printing) that aren't in a deck; the
+  pick replaces the placeholder through `POST /api/decks/[id]/fill` like a whole-deck fill.
+  The deck page passes the opener down as `DeckView`'s `onPickExistingCard`, exposed to the
+  cards by `DeckCardActionsContext`; without it (outside a deck page) the item is hidden.
+- With no active collection both items name no collection and toast instead of acting.
+
+Real cards get one:
+
+- **Replace with ephemeral copy**: `POST /api/decks/[id]/cards/ephemeralize`
+  `{ physicalCardId }` → `{ ephemeralCardId }` (`ephemeralizeDeckCard` in
+  `src/lib/server/deckEphemeral.ts`, client `useEphemeralizeDeckCard`).
+  - It creates an ephemeral copy that keeps the real copy's `finish`, `condition`, `notes`,
+    `tags` and stored `price`, unlike archiving.
+  - It clears the real copy's `deckId`; that copy stays in its collection.
+  - It then swaps the ids in place with one `arrayFilters` update
+    (`sections.$[].columns.$[].cards.$[card]`).
+  - Errors: 404 for an unknown or someone else's deck or card; 409 if the card isn't in
+    this deck or is already ephemeral.
+
+Tests: integration `tests/integration/deckEphemeralize.test.ts` and the "makes an
+ephemeral deck card real" case in `physicalCards.test.ts`; unit the `onlyEphemeralIds` case
+in `src/lib/__tests__/fillDeck.test.ts`; jsdom the "ephemeral <-> real conversions" block in
+`deck-view/__tests__/DeckColumn.test.tsx`, the "for one card" block in
+`FillDeckDialog.test.tsx`, and
+`src/hooks/react-query/__tests__/useEphemeralizeDeckCard.test.tsx`; e2e
+`e2e/ephemeralConversion.spec.ts`.
 
 ### `Collection` (`src/types/Collection.ts`)
 
@@ -320,6 +363,8 @@ details payload from ~16 MB to ~5 MB raw.
   any write (one unknown id 404s the batch). Placed copies keep their order, and `index` is a
   position in the column as displayed (copies being moved within that column are still
   counted), so a drag lands where the drop indicator showed.
+- `POST /api/decks/[id]/cards/ephemeralize` — `{ physicalCardId }`: swap one real card in
+  the deck for an ephemeral copy in the same spot (see [Ephemeral cards](#ephemeral-cards)).
 - `/api/physical-cards` — POST create-N (`collectionId` optional, omit for ephemeral) /
   bulk PATCH `{ physicalCardIds, collectionId }` (collection move, deck kept, all-or-nothing;
   `src/lib/server/physicalCardMoves.ts`) / `[id]` PATCH notes·tags·collection·finish·condition

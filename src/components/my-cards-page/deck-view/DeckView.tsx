@@ -10,6 +10,7 @@ import { useDeckNewSectionDropTarget } from "@/hooks/drag-drop/useDeckDropTarget
 import { ZOOM_DEFAULT } from "@/lib/deckZoom";
 import { DeckZoomProvider } from "./DeckZoomContext";
 import { DeckSectionTargetsProvider } from "./DeckSectionTargetsContext";
+import { DeckCardActionsProvider } from "./DeckCardActionsContext";
 import { useCallback, useMemo } from "react";
 import { toast } from "sonner";
 
@@ -17,6 +18,8 @@ interface DeckViewProps {
   deck: DeckWithCards;
   /** Card zoom percent (20–200); defaults to 100. */
   zoom?: number;
+  /** Opens the "use an existing copy" picker for one ephemeral card. */
+  onPickExistingCard?: (ephemeralId: string) => void;
 }
 
 function NewSectionDropZone({ deckId }: { deckId: string }) {
@@ -34,7 +37,7 @@ function NewSectionDropZone({ deckId }: { deckId: string }) {
   );
 }
 
-export default function DeckView({ deck, zoom = ZOOM_DEFAULT }: DeckViewProps) {
+export default function DeckView({ deck, zoom = ZOOM_DEFAULT, onPickExistingCard }: DeckViewProps) {
   const addSection = useAddSection();
   const reorderSections = useReorderSections();
   const { mutate: reorder } = reorderSections;
@@ -53,36 +56,43 @@ export default function DeckView({ deck, zoom = ZOOM_DEFAULT }: DeckViewProps) {
     [reorder, deckId]
   );
 
+  const cardActions = useMemo(
+    () => ({ pickExistingCard: onPickExistingCard }),
+    [onPickExistingCard]
+  );
+
   return (
     <DeckZoomProvider zoom={zoom}>
-      <DeckSectionTargetsProvider sections={deck.sections}>
-        <div className="h-full space-y-8 overflow-auto rounded-md border p-4">
-          <div>
-            {deck.sections.map((section) => (
-              <DeckSection
-                key={section._id}
-                deckId={deck._id}
-                deckName={deck.name}
-                section={section}
-                sectionIds={sectionIds}
-                onReorderSections={handleReorder}
-              />
-            ))}
-          </div>
+      <DeckCardActionsProvider value={cardActions}>
+        <DeckSectionTargetsProvider sections={deck.sections}>
+          <div className="h-full space-y-8 overflow-auto rounded-md border p-4">
+            <div>
+              {deck.sections.map((section) => (
+                <DeckSection
+                  key={section._id}
+                  deckId={deck._id}
+                  deckName={deck.name}
+                  section={section}
+                  sectionIds={sectionIds}
+                  onReorderSections={handleReorder}
+                />
+              ))}
+            </div>
 
-          <div className="flex items-center gap-3 pt-2">
-            <Button
-              variant="outline"
-              className="shrink-0 gap-2"
-              onClick={() => addSection.mutate({ deckId: deck._id, name: "New Section" })}
-            >
-              <Plus className="size-4" />
-              Add section
-            </Button>
-            <NewSectionDropZone deckId={deck._id} />
+            <div className="flex items-center gap-3 pt-2">
+              <Button
+                variant="outline"
+                className="shrink-0 gap-2"
+                onClick={() => addSection.mutate({ deckId: deck._id, name: "New Section" })}
+              >
+                <Plus className="size-4" />
+                Add section
+              </Button>
+              <NewSectionDropZone deckId={deck._id} />
+            </div>
           </div>
-        </div>
-      </DeckSectionTargetsProvider>
+        </DeckSectionTargetsProvider>
+      </DeckCardActionsProvider>
     </DeckZoomProvider>
   );
 }

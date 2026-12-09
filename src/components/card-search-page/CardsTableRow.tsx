@@ -19,7 +19,7 @@ import { useNewCardDragSource } from "@/hooks/drag-drop/useNewCardDragSource";
 import { useOpenEntitiesContext } from "@/context/OpenEntitiesContext";
 import { useSearchAddMeta } from "@/context/SearchAddMetaContext";
 import { getEntityIcon } from "@/lib/collectionUtils";
-import { Star, Plus, Sparkles } from "lucide-react";
+import { Ghost, Star, Plus } from "lucide-react";
 import clsx from "clsx";
 import { SetSvg } from "@/components/SetSvg";
 import PriceTag from "@/components/pricing/PriceTag";
@@ -288,7 +288,7 @@ export default function CardsTableRow({
         <ContextMenuItem onClick={handleAddToActiveDeckEphemeral}>
           <div className="flex flex-1 flex-col">
             <div className="flex items-center">
-              <Sparkles className="mr-2 size-4" />
+              <Ghost className="mr-2 size-4" />
               Add to active deck (ephemeral)
               <span className="text-muted-foreground ml-auto pl-4 text-xs">shift+d</span>
             </div>

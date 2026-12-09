@@ -35,19 +35,24 @@ function cardKey(card: SlimMtgCard): string {
  * Candidates exclude ephemeral collection entries, copies already placed in
  * this deck, and — unless `includeDeckAssigned` — copies assigned to any other
  * deck. Within a group, exact-printing candidates sort first.
+ *
+ * `onlyEphemeralIds` limits the slots to those deck cards (e.g. one card's
+ * "use an existing copy" action); other ephemerals are ignored.
  */
 export function buildFillGroups(
   deck: DeckWithCards,
   collectionCards: DetailedPhysicalCard[],
-  opts?: { includeDeckAssigned?: boolean }
+  opts?: { includeDeckAssigned?: boolean; onlyEphemeralIds?: string[] }
 ): FillGroup[] {
   const includeDeckAssigned = opts?.includeDeckAssigned ?? false;
+  const only = opts?.onlyEphemeralIds ? new Set(opts.onlyEphemeralIds) : null;
   const groups = new Map<string, FillGroup>();
 
   for (const section of deck.sections) {
     for (const column of section.columns) {
       for (const pc of column.cards) {
         if (!pc.isEphemeral) continue;
+        if (only && !only.has(pc._id)) continue;
         const key = cardKey(pc.card);
         let group = groups.get(key);
         if (!group) {

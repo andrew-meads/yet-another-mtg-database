@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Sparkles, Tag } from "lucide-react";
+import { Check, Tag } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -22,6 +22,11 @@ import { DeckWithCards } from "@/types/Deck";
 
 interface FillDeckDialogProps {
   deck: DeckWithCards;
+  /**
+   * Scope the dialog to this one ephemeral card: pick a single existing copy to
+   * replace it. Omit to fill every placeholder in the deck.
+   */
+  ephemeralId?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -31,8 +36,17 @@ interface FillDeckDialogProps {
  * Each placeholder card is matched against the collection's unassigned real
  * copies (same printing prioritized, other printings of the same card allowed);
  * the selected copies replace their placeholders in place.
+ *
+ * With `ephemeralId` it serves one card's "use an existing card" action: only that
+ * placeholder is listed and picking a candidate replaces the previous pick.
  */
-export default function FillDeckDialog({ deck, open, onOpenChange }: FillDeckDialogProps) {
+export default function FillDeckDialog({
+  deck,
+  ephemeralId,
+  open,
+  onOpenChange
+}: FillDeckDialogProps) {
+  const single = ephemeralId !== undefined;
   const { activeCollection } = useOpenEntitiesContext();
   // Only fetch while the dialog is open.
   const { data, isLoading, isError } = useRetrieveCollectionDetails(
@@ -52,13 +66,19 @@ export default function FillDeckDialog({ deck, open, onOpenChange }: FillDeckDia
 
   const collectionCards = data?.collection.cards;
   const groups = useMemo(
-    () => (collectionCards ? buildFillGroups(deck, collectionCards) : []),
-    [deck, collectionCards]
+    () =>
+      collectionCards
+        ? buildFillGroups(deck, collectionCards, {
+            onlyEphemeralIds: ephemeralId ? [ephemeralId] : undefined
+          })
+        : [],
+    [deck, collectionCards, ephemeralId]
   );
 
   const toggle = (physicalCardId: string, checked: boolean) =>
     setSelected((prev) => {
-      const next = new Set(prev);
+      // One slot: a new pick replaces the old one rather than being capped.
+      const next = new Set(single ? [] : prev);
       if (checked) next.add(physicalCardId);
       else next.delete(physicalCardId);
       return next;
@@ -77,15 +97,22 @@ export default function FillDeckDialog({ deck, open, onOpenChange }: FillDeckDia
 
     try {
       const { filled } = await fillDeck.mutateAsync({ deckId: deck._id, swaps });
-      toast.success("Deck filled", {
-        description: `Replaced ${filled} ${filled === 1 ? "placeholder" : "placeholders"} with ${
-          filled === 1 ? "a card" : "cards"
-        } from ${activeCollection?.name ?? "the collection"}.`
-      });
+      const from = activeCollection?.name ?? "the collection";
+      if (single) {
+        toast.success("Card replaced", {
+          description: `Swapped the placeholder for your copy from ${from}.`
+        });
+      } else {
+        toast.success("Deck filled", {
+          description: `Replaced ${filled} ${filled === 1 ? "placeholder" : "placeholders"} with ${
+            filled === 1 ? "a card" : "cards"
+          } from ${from}.`
+        });
+      }
       setSelected(new Set());
       onOpenChange(false);
     } catch (err) {
-      toast.error("Failed to fill deck", {
+      toast.error(single ? "Failed to replace card" : "Failed to fill deck", {
         description: err instanceof Error ? err.message : "An error occurred."
       });
     }
@@ -95,11 +122,13 @@ export default function FillDeckDialog({ deck, open, onOpenChange }: FillDeckDia
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-120" data-testid="fill-deck-dialog">
         <DialogHeader>
-          <DialogTitle>Fill Deck</DialogTitle>
+          <DialogTitle>{single ? "Use a Card You Already Own" : "Fill Deck"}</DialogTitle>
           <DialogDescription>
-            {activeCollection
-              ? `Replace this deck's placeholder cards with real copies from ${activeCollection.name}.`
-              : "Replace this deck's placeholder cards with real copies from your active collection."}
+            {single
+              ? `Pick a copy already in ${activeCollection?.name ?? "your active collection"} (and not in another deck) to replace this placeholder.`
+              : activeCollection
+                ? `Replace this deck's placeholder cards with real copies from ${activeCollection.name}.`
+                : "Replace this deck's placeholder cards with real copies from your active collection."}
           </DialogDescription>
         </DialogHeader>
 
@@ -117,25 +146,30 @@ export default function FillDeckDialog({ deck, open, onOpenChange }: FillDeckDia
           )}
           {activeCollection && !isLoading && !isError && groups.length === 0 && (
             <p className="text-muted-foreground text-sm">
-              This deck has no ephemeral cards to fill.
+              {single
+                ? "This card is no longer a placeholder in this deck."
+                : "This deck has no ephemeral cards to fill."}
             </p>
           )}
           {groups.map((group) => {
             const selectedInGroup = group.candidates.filter((c) =>
               selected.has(c.physicalCard._id)
             ).length;
-            const capReached = selectedInGroup >= group.ephemerals.length;
+            const capReached = !single && selectedInGroup >= group.ephemerals.length;
             return (
               <div key={group.key} data-testid={`fill-group-${group.key}`}>
                 <div className="mb-1 flex items-baseline gap-2">
                   <span className="text-sm font-medium">{group.card.name}</span>
-                  <span className="text-muted-foreground text-xs">
-                    needs {group.ephemerals.length}
-                  </span>
+                  {!single && (
+                    <span className="text-muted-foreground text-xs">
+                      needs {group.ephemerals.length}
+                    </span>
+                  )}
                 </div>
                 {group.candidates.length === 0 ? (
                   <p className="text-muted-foreground ml-1 text-xs">
-                    No matching cards in {activeCollection?.name ?? "the collection"}.
+                    No {single ? "unused copies" : "matching cards"} in{" "}
+                    {activeCollection?.name ?? "the collection"}.
                   </p>
                 ) : (
                   <div className="space-y-1">
@@ -179,7 +213,7 @@ export default function FillDeckDialog({ deck, open, onOpenChange }: FillDeckDia
                               </div>
                               {samePrinting && (
                                 <span className="text-muted-foreground flex shrink-0 items-center gap-1 text-xs">
-                                  <Sparkles className="size-3" />
+                                  <Check className="size-3" />
                                   Same printing
                                 </span>
                               )}
@@ -216,9 +250,11 @@ export default function FillDeckDialog({ deck, open, onOpenChange }: FillDeckDia
           >
             {fillDeck.isPending
               ? "Adding…"
-              : totalSelected > 0
-                ? `Add ${totalSelected} to deck`
-                : "Add to deck"}
+              : single
+                ? "Use this card"
+                : totalSelected > 0
+                  ? `Add ${totalSelected} to deck`
+                  : "Add to deck"}
           </Button>
         </DialogFooter>
       </DialogContent>

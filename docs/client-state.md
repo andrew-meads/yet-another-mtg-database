@@ -277,3 +277,11 @@ e2e `e2e/deckZoom.spec.ts` (keyboard ends, pointer snap, persistence across relo
 **shadcn/ui** (Radix primitives) in `src/components/ui/` + **Tailwind CSS v4** (config in
 `globals.css` / `postcss.config.mjs`, no `tailwind.config`). `mana-font` renders mana
 symbols. `sonner` toasts report every disallowed user action.
+
+`ui/context-menu.tsx` differs from stock shadcn in one way: its items ignore the release of
+any button but the primary one. Radix selects an item when a press that began elsewhere is
+released over it, and a context menu opens on the right-button press. Near the bottom of the
+window the menu shifts up (and during its zoom-in animation briefly spreads) under the
+pointer, so the same right-click's release used to run an item such as "Remove from deck" or
+"Delete card permanently". Keep this if the component is regenerated
+(`ui/__tests__/context-menu.test.tsx` covers it).

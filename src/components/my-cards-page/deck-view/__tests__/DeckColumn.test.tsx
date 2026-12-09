@@ -13,8 +13,23 @@ const h = vi.hoisted(() => ({
   }>,
   computeIndex: null as ((offset: { x: number; y: number } | null) => number) | null,
   select: vi.fn(),
-  deckCardOp: vi.fn()
+  deckCardOp: vi.fn(),
+  moveToCollection: vi.fn(),
+  ephemeralize: vi.fn(),
+  toastError: vi.fn(),
+  activeCollection: { _id: "coll-active", name: "Binder" } as null | { _id: string; name: string }
 }));
+
+vi.mock("@/context/OpenEntitiesContext", () => ({
+  useOpenEntitiesContext: () => ({ activeCollection: h.activeCollection })
+}));
+vi.mock("@/hooks/react-query/useMovePhysicalCards", () => ({
+  useMovePhysicalCards: () => ({ mutate: h.moveToCollection })
+}));
+vi.mock("@/hooks/react-query/useEphemeralizeDeckCard", () => ({
+  useEphemeralizeDeckCard: () => ({ mutate: h.ephemeralize })
+}));
+vi.mock("sonner", () => ({ toast: { error: h.toastError, success: vi.fn() } }));
 
 vi.mock("@/context/CardSelectionContext", () => ({
   useCardSelection: () => ({ selectedCard: null, selectedCopies: null, setSelectedCard: h.select })
@@ -66,6 +81,7 @@ vi.mock("@/components/CardArtView", () => ({
 import DeckColumn from "@/components/my-cards-page/deck-view/DeckColumn";
 import { DeckZoomProvider } from "@/components/my-cards-page/deck-view/DeckZoomContext";
 import { DeckSectionTargetsProvider } from "@/components/my-cards-page/deck-view/DeckSectionTargetsContext";
+import { DeckCardActionsProvider } from "@/components/my-cards-page/deck-view/DeckCardActionsContext";
 import type { DeckColumn as DeckColumnData, DeckSection } from "@/types/Deck";
 import type { DetailedPhysicalCard } from "@/types/PhysicalCard";
 
@@ -90,6 +106,10 @@ beforeEach(() => {
   h.dragCalls = [];
   h.select.mockClear();
   h.deckCardOp.mockClear();
+  h.moveToCollection.mockClear();
+  h.ephemeralize.mockClear();
+  h.toastError.mockClear();
+  h.activeCollection = { _id: "coll-active", name: "Binder" };
 });
 
 describe("DeckColumn selection", () => {
@@ -433,5 +453,117 @@ describe("DeckColumn move to section", () => {
     fireEvent.contextMenu(getByTestId("deck-card-p0"));
     expect(await findByText("Remove from deck")).toBeInTheDocument();
     expect(queryByText("Move to section")).toBeNull();
+  });
+});
+
+describe("DeckColumn ephemeral <-> real conversions", () => {
+  function renderCard(ephemeral: boolean, pickExistingCard?: (id: string) => void) {
+    return render(
+      <DeckCardActionsProvider value={{ pickExistingCard }}>
+        <DeckColumn
+          deckId="deck-1"
+          sectionId="sec-1"
+          column={{ _id: "col-1", cards: [makeCard("p0", ephemeral)] }}
+        />
+      </DeckCardActionsProvider>
+    );
+  }
+
+  it("offers 'Replace with ephemeral copy' (and no collection options) on a real card", async () => {
+    const { getByTestId, findByText, queryByText } = renderCard(false, vi.fn());
+    fireEvent.contextMenu(getByTestId("deck-card-p0"));
+    fireEvent.click(await findByText("Replace with ephemeral copy"));
+    expect(queryByText(/Add as new card/)).toBeNull();
+    expect(queryByText(/Use a card already in/)).toBeNull();
+    expect(h.ephemeralize).toHaveBeenCalledWith(
+      { deckId: "deck-1", physicalCardId: "p0" },
+      expect.anything()
+    );
+  });
+
+  it("'Add as new card to <active collection>' adds the ephemeral card there", async () => {
+    const { getByTestId, findByText, queryByText } = renderCard(true);
+    fireEvent.contextMenu(getByTestId("deck-card-p0"));
+    fireEvent.click(await findByText("Add as new card to Binder"));
+    expect(queryByText("Replace with ephemeral copy")).toBeNull();
+    expect(h.moveToCollection).toHaveBeenCalledWith(
+      { physicalCardIds: ["p0"], collectionId: "coll-active" },
+      expect.anything()
+    );
+  });
+
+  it("'Use a card already in <active collection>…' opens the picker for this card", async () => {
+    const pick = vi.fn();
+    const { getByTestId, findByText } = renderCard(true, pick);
+    fireEvent.contextMenu(getByTestId("deck-card-p0"));
+    fireEvent.click(await findByText("Use a card already in Binder…"));
+    expect(pick).toHaveBeenCalledWith("p0");
+    expect(h.moveToCollection).not.toHaveBeenCalled();
+  });
+
+  it("hides 'Use a card already in…' outside a deck page (no picker provided)", async () => {
+    const { getByTestId, findByText, queryByText } = renderCard(true);
+    fireEvent.contextMenu(getByTestId("deck-card-p0"));
+    expect(await findByText("Add as new card to Binder")).toBeInTheDocument();
+    expect(queryByText(/Use a card already in/)).toBeNull();
+  });
+
+  it("explains instead of acting when there is no active collection", async () => {
+    h.activeCollection = null;
+    const pick = vi.fn();
+    const { getByTestId, findByText } = renderCard(true, pick);
+    fireEvent.contextMenu(getByTestId("deck-card-p0"));
+    fireEvent.click(await findByText("Add as new card to collection"));
+    expect(h.moveToCollection).not.toHaveBeenCalled();
+    fireEvent.contextMenu(getByTestId("deck-card-p0"));
+    fireEvent.click(await findByText("Use a card already in collection…"));
+    expect(pick).not.toHaveBeenCalled();
+    expect(h.toastError).toHaveBeenCalledTimes(2);
+    expect(h.toastError).toHaveBeenCalledWith(expect.stringContaining("active collection"));
+  });
+
+  it("says what each action does to a real card, naming its collection", async () => {
+    const { getByTestId, findByText, getByText } = render(
+      <DeckColumn
+        deckId="deck-1"
+        sectionId="sec-1"
+        column={{ _id: "col-1", cards: [{ ...makeCard("p0"), collectionName: "Binder" }] }}
+      />
+    );
+    fireEvent.contextMenu(getByTestId("deck-card-p0"));
+    expect(await findByText("Stays in Binder")).toBeInTheDocument();
+    expect(getByText("Card returns to Binder; a copy stays here")).toBeInTheDocument();
+    expect(getByText("Delete card permanently")).toBeInTheDocument();
+    expect(getByText("Removes it from Binder and this deck")).toBeInTheDocument();
+  });
+
+  it("offers 'Delete card permanently' (not 'Remove from deck') on an ephemeral card", async () => {
+    const { getByTestId, findByText, getByText, queryByText } = renderCard(true);
+    fireEvent.contextMenu(getByTestId("deck-card-p0"));
+    fireEvent.click(await findByText("Delete card permanently"));
+    expect(queryByText("Remove from deck")).toBeNull();
+    expect(h.deckCardOp).toHaveBeenCalledWith(
+      { deckId: "deck-1", op: "remove", physicalCardIds: ["p0"] },
+      expect.anything()
+    );
+    // The menu closes on select; reopen to check the explanation.
+    fireEvent.contextMenu(getByTestId("deck-card-p0"));
+    expect(await findByText("It only exists in this deck")).toBeInTheDocument();
+    expect(getByText("Delete card permanently").closest("[data-variant]")).toHaveAttribute(
+      "data-variant",
+      "destructive"
+    );
+  });
+
+  it("reports a failed conversion in a toast", async () => {
+    h.ephemeralize.mockImplementationOnce((_vars, opts: { onError: (e: Error) => void }) =>
+      opts.onError(new Error("That card is not in this deck"))
+    );
+    const { getByTestId, findByText } = renderCard(false);
+    fireEvent.contextMenu(getByTestId("deck-card-p0"));
+    fireEvent.click(await findByText("Replace with ephemeral copy"));
+    expect(h.toastError).toHaveBeenCalledWith("Failed to make card ephemeral", {
+      description: "That card is not in this deck"
+    });
   });
 });

@@ -8,6 +8,7 @@ import {
   CircleAlert,
   CircleSlash,
   ClipboardList,
+  Ghost,
   Loader2,
   Minus,
   Plus
@@ -327,6 +328,7 @@ export default function ProposalCard({ proposal, onResolve, resolvedSummary }: P
                       />
                       <RowButton
                         label="Placeholder"
+                        icon={<Ghost className="size-3" />}
                         title="Create deck-only placeholder copies"
                         disabled={disabled}
                         onClick={() => applyAdd(index, change, "ephemeral")}
@@ -371,11 +373,14 @@ export default function ProposalCard({ proposal, onResolve, resolvedSummary }: P
 /** One immediate-action button in a row's segmented control. */
 function RowButton({
   label,
+  icon,
   title,
   disabled,
   onClick
 }: {
   label: string;
+  /** Optional leading icon (decorative; the label stays the accessible name). */
+  icon?: React.ReactNode;
   title?: string;
   disabled: boolean;
   onClick: () => void;
@@ -386,8 +391,9 @@ function RowButton({
       title={title}
       disabled={disabled}
       onClick={onClick}
-      className="text-muted-foreground hover:bg-muted cursor-pointer border-r px-2 py-0.5 text-[11px] last:border-r-0 disabled:cursor-not-allowed disabled:opacity-50"
+      className="text-muted-foreground hover:bg-muted inline-flex cursor-pointer items-center gap-1 border-r px-2 py-0.5 text-[11px] last:border-r-0 disabled:cursor-not-allowed disabled:opacity-50"
     >
+      {icon}
       {label}
     </button>
   );

@@ -37,6 +37,8 @@ export default function DeckPage({ params }: PageProps) {
   const archiveDeck = useArchiveDeck();
   const [editOpen, setEditOpen] = useState(false);
   const [fillOpen, setFillOpen] = useState(false);
+  // Set when the fill dialog was opened from one ephemeral card's menu.
+  const [fillEphemeralId, setFillEphemeralId] = useState<string | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
   // Device-local (one zoom for every deck): the right size depends on the screen.
   const [storedZoom, setZoom] = useLocalStorage<number>(DECK_ZOOM_STORAGE_KEY, ZOOM_DEFAULT);
@@ -147,7 +149,10 @@ export default function DeckPage({ params }: PageProps) {
                 variant="outline"
                 size="icon"
                 className="cursor-pointer"
-                onClick={() => setFillOpen(true)}
+                onClick={() => {
+                  setFillEphemeralId(null);
+                  setFillOpen(true);
+                }}
                 aria-label="Fill deck"
               >
                 <PackagePlus className="size-[1.2rem]" />
@@ -215,9 +220,21 @@ export default function DeckPage({ params }: PageProps) {
         </div>
       </div>
       <div className="min-h-0 flex-1">
-        <DeckView deck={deck} zoom={zoom} />
+        <DeckView
+          deck={deck}
+          zoom={zoom}
+          onPickExistingCard={(ephemeralId) => {
+            setFillEphemeralId(ephemeralId);
+            setFillOpen(true);
+          }}
+        />
       </div>
-      <FillDeckDialog deck={deck} open={fillOpen} onOpenChange={setFillOpen} />
+      <FillDeckDialog
+        deck={deck}
+        ephemeralId={fillEphemeralId ?? undefined}
+        open={fillOpen}
+        onOpenChange={setFillOpen}
+      />
       <ExportDeckDialog deck={deck} open={exportOpen} onOpenChange={setExportOpen} />
       <NewCollectionDialog
         open={editOpen}

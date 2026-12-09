@@ -17,9 +17,23 @@ import { useDragLayer } from "react-dnd";
 import { useDeckCardOp } from "@/hooks/react-query/useDeckCardOp";
 import { useDeletePhysicalCard } from "@/hooks/react-query/useDeletePhysicalCard";
 import { useDeleteColumn } from "@/hooks/react-query/useDeckColumns";
-import { StickyNote, Tag, Library, Trash2, Layers, Sparkles, ArrowRightLeft } from "lucide-react";
+import { useMovePhysicalCards } from "@/hooks/react-query/useMovePhysicalCards";
+import { useEphemeralizeDeckCard } from "@/hooks/react-query/useEphemeralizeDeckCard";
+import { useOpenEntitiesContext } from "@/context/OpenEntitiesContext";
+import {
+  StickyNote,
+  Tag,
+  Library,
+  Trash2,
+  Layers,
+  Ghost,
+  ArrowRightLeft,
+  PackagePlus,
+  PackageSearch
+} from "lucide-react";
 import { toast } from "sonner";
 import { useDeckSectionTargets } from "./DeckSectionTargetsContext";
+import { useDeckCardActions } from "./DeckCardActionsContext";
 import CardAttributeBadges from "@/components/CardAttributeBadges";
 import { copiesFromPhysical } from "@/lib/selectedCopies";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -40,6 +54,16 @@ interface DeckColumnProps {
   column: DeckColumnData;
   /** Render the cards partly desaturated (a scratch-area section's cards don't count). */
   muted?: boolean;
+}
+
+/** A menu item's text: the action, plus an optional muted line saying what it does. */
+function MenuItemLabel({ children, detail }: { children: React.ReactNode; detail?: string }) {
+  return (
+    <span className="flex min-w-0 flex-col">
+      <span className="truncate">{children}</span>
+      {detail && <span className="text-muted-foreground text-xs">{detail}</span>}
+    </span>
+  );
 }
 
 /** A single physical-card image within a column's overlapping stack. */
@@ -83,6 +107,57 @@ function DeckCardImage({
   const deckCardOp = useDeckCardOp();
   const deleteCard = useDeletePhysicalCard();
   const moveTargets = useDeckSectionTargets().filter((t) => t.sectionId !== sectionId);
+  const { activeCollection } = useOpenEntitiesContext();
+  const moveToCollection = useMovePhysicalCards();
+  const ephemeralize = useEphemeralizeDeckCard();
+  const { pickExistingCard } = useDeckCardActions();
+  const homeCollection = card.collectionName ?? "its collection";
+
+  // An ephemeral card becomes real by joining the active collection as a new card;
+  // it keeps its place in the deck (the collection move leaves deck assignments alone).
+  const makeReal = () => {
+    if (!activeCollection) {
+      toast.error("Set an active collection before adding a card to it.");
+      return;
+    }
+    moveToCollection.mutate(
+      { physicalCardIds: [card._id], collectionId: activeCollection._id },
+      {
+        onError: (error) => toast.error("Failed to make card real", { description: error.message })
+      }
+    );
+  };
+
+  // Alternatively, swap the placeholder for a copy the collection already has.
+  const pickExisting = () => {
+    if (!activeCollection) {
+      toast.error("Set an active collection to pick a card from.");
+      return;
+    }
+    pickExistingCard?.(card._id);
+  };
+
+  // A real card is swapped for an ephemeral copy in the same spot; the real copy
+  // stays in its collection, out of the deck.
+  const makeEphemeral = () =>
+    ephemeralize.mutate(
+      { deckId, physicalCardId: card._id },
+      {
+        onError: (error) =>
+          toast.error("Failed to make card ephemeral", { description: error.message })
+      }
+    );
+
+  const removeFromDeck = () =>
+    deckCardOp.mutate(
+      { deckId, op: "remove", physicalCardIds: [card._id] },
+      {
+        onError: (error) =>
+          toast.error(card.isEphemeral ? "Failed to delete card" : "Failed to remove card", {
+            description: error.message
+          })
+      }
+    );
 
   // Moves just this card to the bottom of the target section's last column (the
   // server makes a column if the section has none).
@@ -178,7 +253,7 @@ function DeckCardImage({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <div className="flex items-center gap-1 rounded bg-black/70 px-1 py-0.5">
-                    <Sparkles className="size-3 shrink-0 text-white" />
+                    <Ghost className="size-3 shrink-0 text-white" />
                   </div>
                 </TooltipTrigger>
                 <TooltipContent>Ephemeral — exists only in this deck</TooltipContent>
@@ -243,15 +318,15 @@ function DeckCardImage({
           )}
         </div>
       </ContextMenuTrigger>
-      <ContextMenuContent>
-        {/* Removing an ephemeral card deletes it entirely (it has no collection
-            to fall back to), so a single action serves both purposes. */}
-        <ContextMenuItem
-          onClick={() => deckCardOp.mutate({ deckId, op: "remove", physicalCardIds: [card._id] })}
-        >
-          <Layers className="mr-2 size-4" />
-          Remove from deck
-        </ContextMenuItem>
+      <ContextMenuContent className="max-w-80">
+        {/* An ephemeral card has no collection to fall back to, so taking it out of
+            the deck deletes it: its menu offers that as "Delete" (below) instead. */}
+        {!card.isEphemeral && (
+          <ContextMenuItem onClick={removeFromDeck}>
+            <Layers className="mr-2 size-4" />
+            <MenuItemLabel detail={`Stays in ${homeCollection}`}>Remove from deck</MenuItemLabel>
+          </ContextMenuItem>
+        )}
         {moveTargets.length > 0 && (
           <ContextMenuSub>
             <ContextMenuSubTrigger>
@@ -275,11 +350,49 @@ function DeckCardImage({
             </ContextMenuSubContent>
           </ContextMenuSub>
         )}
-        {!card.isEphemeral && (
-          <ContextMenuItem onClick={() => deleteCard.mutate(card._id)}>
-            <Trash2 className="mr-2 size-4" />
-            Delete card
-          </ContextMenuItem>
+        {card.isEphemeral ? (
+          <>
+            <ContextMenuItem onClick={makeReal}>
+              <PackagePlus className="mr-2 size-4" />
+              <MenuItemLabel detail="Turns this ephemeral card into a real one">
+                {activeCollection
+                  ? `Add as new card to ${activeCollection.name}`
+                  : "Add as new card to collection"}
+              </MenuItemLabel>
+            </ContextMenuItem>
+            {pickExistingCard && (
+              <ContextMenuItem onClick={pickExisting}>
+                <PackageSearch className="mr-2 size-4" />
+                <MenuItemLabel detail="Swap in a copy you own that isn't in a deck">
+                  {activeCollection
+                    ? `Use a card already in ${activeCollection.name}…`
+                    : "Use a card already in collection…"}
+                </MenuItemLabel>
+              </ContextMenuItem>
+            )}
+            {/* The deck "remove" op deletes an ephemeral card outright. */}
+            <ContextMenuItem variant="destructive" onClick={removeFromDeck}>
+              <Trash2 className="mr-2 size-4" />
+              <MenuItemLabel detail="It only exists in this deck">
+                Delete card permanently
+              </MenuItemLabel>
+            </ContextMenuItem>
+          </>
+        ) : (
+          <>
+            <ContextMenuItem onClick={makeEphemeral}>
+              <Ghost className="mr-2 size-4" />
+              <MenuItemLabel detail={`Card returns to ${homeCollection}; a copy stays here`}>
+                Replace with ephemeral copy
+              </MenuItemLabel>
+            </ContextMenuItem>
+            <ContextMenuItem variant="destructive" onClick={() => deleteCard.mutate(card._id)}>
+              <Trash2 className="mr-2 size-4" />
+              <MenuItemLabel detail={`Removes it from ${homeCollection} and this deck`}>
+                Delete card permanently
+              </MenuItemLabel>
+            </ContextMenuItem>
+          </>
         )}
       </ContextMenuContent>
     </ContextMenu>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useDragLayer } from "react-dnd";
-import { Library, Layers, Sparkles } from "lucide-react";
+import { Ghost, Library, Layers } from "lucide-react";
 import { SimpleCardArtView } from "@/components/CardArtView";
 import { AnyDragItem, PHYSICAL_CARD } from "@/hooks/drag-drop/Types";
 import { SlimMtgCard } from "@/types/MtgCard";
@@ -96,7 +96,7 @@ export default function DeckColumnDragLayer() {
         <div className="absolute top-1 left-1 flex flex-col gap-1" style={badgeStyle}>
           {item.isEphemeral && (
             <span className="inline-flex items-center gap-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] text-white">
-              <Sparkles className="size-3 shrink-0" />
+              <Ghost className="size-3 shrink-0" />
               <span className="truncate">Ephemeral</span>
             </span>
           )}

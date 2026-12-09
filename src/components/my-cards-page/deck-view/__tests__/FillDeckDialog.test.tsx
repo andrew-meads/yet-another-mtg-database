@@ -96,13 +96,18 @@ function makeDeck(cards: DetailedPhysicalCard[]): DeckWithCards {
   };
 }
 
-function renderDialog(deck: DeckWithCards) {
+function renderDialog(deck: DeckWithCards, ephemeralId?: string) {
   // CardArtView (the candidate thumbnails) uses react-dnd, so a DnD context is required.
   return render(
     React.createElement(
       DndProvider,
       { backend: HTML5Backend },
-      React.createElement(FillDeckDialog, { deck, open: true, onOpenChange: vi.fn() })
+      React.createElement(FillDeckDialog, {
+        deck,
+        ephemeralId,
+        open: true,
+        onOpenChange: vi.fn()
+      })
     )
   );
 }
@@ -237,5 +242,59 @@ describe("FillDeckDialog", () => {
       screen.getByText("Set an active collection to fill this deck from.")
     ).toBeInTheDocument();
     expect(screen.getByTestId("fill-deck-confirm")).toBeDisabled();
+  });
+});
+
+describe("FillDeckDialog for one card", () => {
+  it("lists only the chosen placeholder's card, without a needed count", () => {
+    const shivan = makeCard({ id: "shivan-1", name: "Shivan Dragon", oracle_id: "oracle-shivan" });
+    h.collectionCards = [
+      makeCollectionCard("r-bolt", bolt),
+      makeCollectionCard("r-shivan", shivan)
+    ];
+    renderDialog(
+      makeDeck([makeEphemeral("e-bolt", bolt), makeEphemeral("e-shivan", shivan)]),
+      "e-shivan"
+    );
+
+    expect(screen.getByText("Use a Card You Already Own")).toBeInTheDocument();
+    expect(screen.getByText("Shivan Dragon")).toBeInTheDocument();
+    expect(screen.queryByText("Lightning Bolt")).toBeNull();
+    expect(screen.queryByTestId("fill-candidate-r-bolt")).toBeNull();
+    expect(screen.queryByText(/needs/)).toBeNull();
+  });
+
+  it("leaves out copies already in another deck", () => {
+    h.collectionCards = [
+      makeCollectionCard("r-free", bolt),
+      makeCollectionCard("r-used", bolt, { deckId: "other-deck" })
+    ];
+    renderDialog(makeDeck([makeEphemeral("e1", bolt)]), "e1");
+    expect(screen.getByTestId("fill-candidate-r-free")).toBeInTheDocument();
+    expect(screen.queryByTestId("fill-candidate-r-used")).toBeNull();
+  });
+
+  it("a new pick replaces the previous one, and confirm swaps just this card", async () => {
+    const user = userEvent.setup();
+    h.collectionCards = [makeCollectionCard("r1", bolt), makeCollectionCard("r2", boltReprint)];
+    renderDialog(makeDeck([makeEphemeral("e1", bolt), makeEphemeral("e2", bolt)]), "e2");
+
+    await user.click(screen.getByTestId("fill-candidate-r1"));
+    await user.click(screen.getByTestId("fill-candidate-r2"));
+    expect(screen.getByTestId("fill-candidate-r1")).not.toBeChecked();
+    expect(screen.getByTestId("fill-candidate-r2")).toBeChecked();
+
+    await user.click(screen.getByRole("button", { name: "Use this card" }));
+    await waitFor(() =>
+      expect(h.fillDeck).toHaveBeenCalledWith({
+        deckId: "deck-1",
+        swaps: [{ ephemeralId: "e2", physicalCardId: "r2" }]
+      })
+    );
+  });
+
+  it("says when the collection has no unused copies", () => {
+    renderDialog(makeDeck([makeEphemeral("e1", bolt)]), "e1");
+    expect(screen.getByText("No unused copies in Main Collection.")).toBeInTheDocument();
   });
 });

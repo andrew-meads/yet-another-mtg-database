@@ -51,6 +51,19 @@ const boltReprint = makeCard({ id: "printing-2", set: "m10", collector_number: "
 const shock = makeCard({ id: "printing-3", name: "Shock", oracle_id: "oracle-shock" });
 
 describe("buildFillGroups", () => {
+  it("limits the slots to onlyEphemeralIds", () => {
+    const deck = makeDeck(
+      [makeEphemeral("e1", bolt), makeEphemeral("e2", shock)],
+      [makeEphemeral("e3", boltReprint)]
+    );
+    const groups = buildFillGroups(deck, [makePhysical("r1", bolt), makePhysical("r2", shock)], {
+      onlyEphemeralIds: ["e3"]
+    });
+    expect(groups).toHaveLength(1);
+    expect(groups[0].ephemerals).toEqual([{ id: "e3", scryfallId: "printing-2" }]);
+    expect(groups[0].candidates.map((c) => c.physicalCard._id)).toEqual(["r1"]);
+  });
+
   it("groups a deck's ephemerals by oracle_id across printings, in deck order", () => {
     const deck = makeDeck(
       [makeEphemeral("e1", bolt), makeEphemeral("e2", shock)],

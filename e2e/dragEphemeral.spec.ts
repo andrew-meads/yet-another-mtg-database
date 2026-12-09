@@ -115,10 +115,10 @@ test("adding basic lands creates ephemeral cards; removing one deletes it", asyn
 
   await expect(plainsCards(page)).toHaveCount(2, { timeout: 15_000 });
 
-  // Remove one via its context menu — ephemeral cards are deleted entirely.
+  // Delete one via its context menu (ephemeral cards offer delete, not remove).
   // Target the top-of-stack card (last), which isn't overlapped by a sibling.
   await plainsCards(page).last().click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Remove from deck" }).click();
+  await page.getByRole("menuitem", { name: /^Delete card permanently/ }).click();
 
   await expect(plainsCards(page)).toHaveCount(1, { timeout: 15_000 });
 });
