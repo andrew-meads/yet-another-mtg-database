@@ -45,7 +45,9 @@ export default function AppBar() {
           <div className="flex min-w-0 flex-1 items-center gap-4">
             <h1 className="text-foreground shrink-0 text-2xl font-bold">
               <span className="hidden 2xl:inline">Yet another MTG Database</span>
-              <span className="2xl:hidden" title="Yet another MTG Database">YAMTG DB</span>
+              <span className="2xl:hidden" title="Yet another MTG Database">
+                YAMTG DB
+              </span>
             </h1>
             <nav aria-label="Primary" className="flex min-w-0 flex-1 items-center gap-2">
               {status === "authenticated" && <MainNav pathname={pathname} />}
