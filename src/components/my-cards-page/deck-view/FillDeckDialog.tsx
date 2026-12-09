@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Sparkles, Tag } from "lucide-react";
+import { Check, Tag } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -213,7 +213,7 @@ export default function FillDeckDialog({
                               </div>
                               {samePrinting && (
                                 <span className="text-muted-foreground flex shrink-0 items-center gap-1 text-xs">
-                                  <Sparkles className="size-3" />
+                                  <Check className="size-3" />
                                   Same printing
                                 </span>
                               )}
