@@ -20,9 +20,20 @@ import { useDeleteColumn } from "@/hooks/react-query/useDeckColumns";
 import { useMovePhysicalCards } from "@/hooks/react-query/useMovePhysicalCards";
 import { useEphemeralizeDeckCard } from "@/hooks/react-query/useEphemeralizeDeckCard";
 import { useOpenEntitiesContext } from "@/context/OpenEntitiesContext";
-import { StickyNote, Tag, Library, Trash2, Layers, Sparkles, ArrowRightLeft } from "lucide-react";
+import {
+  StickyNote,
+  Tag,
+  Library,
+  Trash2,
+  Layers,
+  Sparkles,
+  ArrowRightLeft,
+  PackagePlus,
+  PackageSearch
+} from "lucide-react";
 import { toast } from "sonner";
 import { useDeckSectionTargets } from "./DeckSectionTargetsContext";
+import { useDeckCardActions } from "./DeckCardActionsContext";
 import CardAttributeBadges from "@/components/CardAttributeBadges";
 import { copiesFromPhysical } from "@/lib/selectedCopies";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -89,12 +100,13 @@ function DeckCardImage({
   const { activeCollection } = useOpenEntitiesContext();
   const moveToCollection = useMovePhysicalCards();
   const ephemeralize = useEphemeralizeDeckCard();
+  const { pickExistingCard } = useDeckCardActions();
 
-  // An ephemeral card becomes real by joining the active collection; it keeps its
-  // place in the deck (the collection move leaves deck assignments alone).
+  // An ephemeral card becomes real by joining the active collection as a new card;
+  // it keeps its place in the deck (the collection move leaves deck assignments alone).
   const makeReal = () => {
     if (!activeCollection) {
-      toast.error("Set an active collection before making a card real.");
+      toast.error("Set an active collection before adding a card to it.");
       return;
     }
     moveToCollection.mutate(
@@ -103,6 +115,15 @@ function DeckCardImage({
         onError: (error) => toast.error("Failed to make card real", { description: error.message })
       }
     );
+  };
+
+  // Alternatively, swap the placeholder for a copy the collection already has.
+  const pickExisting = () => {
+    if (!activeCollection) {
+      toast.error("Set an active collection to pick a card from.");
+      return;
+    }
+    pickExistingCard?.(card._id);
   };
 
   // A real card is swapped for an ephemeral copy in the same spot; the real copy
@@ -308,12 +329,26 @@ function DeckCardImage({
           </ContextMenuSub>
         )}
         {card.isEphemeral ? (
-          <ContextMenuItem onClick={makeReal}>
-            <Library className="mr-2 size-4" />
-            <span className="truncate">
-              {activeCollection ? `Make real in ${activeCollection.name}` : "Make real"}
-            </span>
-          </ContextMenuItem>
+          <>
+            <ContextMenuItem onClick={makeReal}>
+              <PackagePlus className="mr-2 size-4" />
+              <span className="truncate">
+                {activeCollection
+                  ? `Add as new card to ${activeCollection.name}`
+                  : "Add as new card to collection"}
+              </span>
+            </ContextMenuItem>
+            {pickExistingCard && (
+              <ContextMenuItem onClick={pickExisting}>
+                <PackageSearch className="mr-2 size-4" />
+                <span className="truncate">
+                  {activeCollection
+                    ? `Use a card already in ${activeCollection.name}…`
+                    : "Use a card already in collection…"}
+                </span>
+              </ContextMenuItem>
+            )}
+          </>
         ) : (
           <ContextMenuItem onClick={makeEphemeral}>
             <Sparkles className="mr-2 size-4" />

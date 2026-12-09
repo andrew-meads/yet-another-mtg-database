@@ -81,6 +81,7 @@ vi.mock("@/components/CardArtView", () => ({
 import DeckColumn from "@/components/my-cards-page/deck-view/DeckColumn";
 import { DeckZoomProvider } from "@/components/my-cards-page/deck-view/DeckZoomContext";
 import { DeckSectionTargetsProvider } from "@/components/my-cards-page/deck-view/DeckSectionTargetsContext";
+import { DeckCardActionsProvider } from "@/components/my-cards-page/deck-view/DeckCardActionsContext";
 import type { DeckColumn as DeckColumnData, DeckSection } from "@/types/Deck";
 import type { DetailedPhysicalCard } from "@/types/PhysicalCard";
 
@@ -455,32 +456,35 @@ describe("DeckColumn move to section", () => {
   });
 });
 
-describe("DeckColumn make real / make ephemeral", () => {
-  function renderCard(ephemeral: boolean) {
+describe("DeckColumn ephemeral <-> real conversions", () => {
+  function renderCard(ephemeral: boolean, pickExistingCard?: (id: string) => void) {
     return render(
-      <DeckColumn
-        deckId="deck-1"
-        sectionId="sec-1"
-        column={{ _id: "col-1", cards: [makeCard("p0", ephemeral)] }}
-      />
+      <DeckCardActionsProvider value={{ pickExistingCard }}>
+        <DeckColumn
+          deckId="deck-1"
+          sectionId="sec-1"
+          column={{ _id: "col-1", cards: [makeCard("p0", ephemeral)] }}
+        />
+      </DeckCardActionsProvider>
     );
   }
 
-  it("offers 'Make ephemeral' (not 'Make real') on a real card, swapping it in this deck", async () => {
-    const { getByTestId, findByText, queryByText } = renderCard(false);
+  it("offers 'Make ephemeral' (and no collection options) on a real card", async () => {
+    const { getByTestId, findByText, queryByText } = renderCard(false, vi.fn());
     fireEvent.contextMenu(getByTestId("deck-card-p0"));
     fireEvent.click(await findByText("Make ephemeral"));
-    expect(queryByText(/Make real/)).toBeNull();
+    expect(queryByText(/Add as new card/)).toBeNull();
+    expect(queryByText(/Use a card already in/)).toBeNull();
     expect(h.ephemeralize).toHaveBeenCalledWith(
       { deckId: "deck-1", physicalCardId: "p0" },
       expect.anything()
     );
   });
 
-  it("offers 'Make real in <active collection>' on an ephemeral card, adding it there", async () => {
+  it("'Add as new card to <active collection>' adds the ephemeral card there", async () => {
     const { getByTestId, findByText, queryByText } = renderCard(true);
     fireEvent.contextMenu(getByTestId("deck-card-p0"));
-    fireEvent.click(await findByText("Make real in Binder"));
+    fireEvent.click(await findByText("Add as new card to Binder"));
     expect(queryByText("Make ephemeral")).toBeNull();
     expect(h.moveToCollection).toHaveBeenCalledWith(
       { physicalCardIds: ["p0"], collectionId: "coll-active" },
@@ -488,12 +492,33 @@ describe("DeckColumn make real / make ephemeral", () => {
     );
   });
 
+  it("'Use a card already in <active collection>…' opens the picker for this card", async () => {
+    const pick = vi.fn();
+    const { getByTestId, findByText } = renderCard(true, pick);
+    fireEvent.contextMenu(getByTestId("deck-card-p0"));
+    fireEvent.click(await findByText("Use a card already in Binder…"));
+    expect(pick).toHaveBeenCalledWith("p0");
+    expect(h.moveToCollection).not.toHaveBeenCalled();
+  });
+
+  it("hides 'Use a card already in…' outside a deck page (no picker provided)", async () => {
+    const { getByTestId, findByText, queryByText } = renderCard(true);
+    fireEvent.contextMenu(getByTestId("deck-card-p0"));
+    expect(await findByText("Add as new card to Binder")).toBeInTheDocument();
+    expect(queryByText(/Use a card already in/)).toBeNull();
+  });
+
   it("explains instead of acting when there is no active collection", async () => {
     h.activeCollection = null;
-    const { getByTestId, findByText } = renderCard(true);
+    const pick = vi.fn();
+    const { getByTestId, findByText } = renderCard(true, pick);
     fireEvent.contextMenu(getByTestId("deck-card-p0"));
-    fireEvent.click(await findByText("Make real"));
+    fireEvent.click(await findByText("Add as new card to collection"));
     expect(h.moveToCollection).not.toHaveBeenCalled();
+    fireEvent.contextMenu(getByTestId("deck-card-p0"));
+    fireEvent.click(await findByText("Use a card already in collection…"));
+    expect(pick).not.toHaveBeenCalled();
+    expect(h.toastError).toHaveBeenCalledTimes(2);
     expect(h.toastError).toHaveBeenCalledWith(expect.stringContaining("active collection"));
   });
 

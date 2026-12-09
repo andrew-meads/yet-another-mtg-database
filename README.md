@@ -114,9 +114,11 @@ Built with Next.js 16 (App Router + API routes) and MongoDB.
   straight into a deck from a per-section "Add land" picker, without first adding them
   to a collection. These "ephemeral" copies live only in the deck and are removed from
   existence when taken out of it; they can only be reordered within their own deck.
-  Right-click a deck card to convert it in place: **Make real** adds an ephemeral card to
-  your active collection, and **Make ephemeral** puts a real card back in its collection,
-  leaving an ephemeral copy (same finish, condition, notes and tags) in its spot.
+  Right-click a deck card to convert it in place. An ephemeral card can be **added as a new
+  card** to your active collection, or swapped for **a card already in** that collection
+  (same card, any printing, not in another deck). **Make ephemeral** puts a real card back
+  in its collection, leaving an ephemeral copy (same finish, condition, notes and tags) in
+  its spot.
 - **Archive & fill decks** — **Archive** dismantles a deck while keeping the decklist:
   every real card returns to its collection and is replaced in place by an ephemeral
   placeholder of the same printing. **Fill** rebuilds it: a dialog matches the deck's

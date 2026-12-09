@@ -105,14 +105,26 @@ The create-any-card-as-ephemeral primitive is generic; its consumers are the per
 (ephemeral)" quick-add, deck archiving (below), and the AI proposal card's "Placeholder"
 action.
 
-**Converting a single deck card** (deck card right-click menu, `DeckColumn.tsx`). Both
-conversions keep the card's exact place in the deck:
+**Converting a single deck card** (deck card right-click menu, `DeckColumn.tsx`). Every
+conversion keeps the card's exact place in the deck.
 
-- **Make real in <active collection>** (ephemeral cards): the bulk collection move
+Ephemeral cards get two ways to become real, worded to make clear which one creates a card:
+
+- **Add as new card to <active collection>**: the bulk collection move
   (`PATCH /api/physical-cards` via `useMovePhysicalCards`) sets `collectionId` to the active
-  collection. The deck assignment is untouched, so no array write is needed. With no active
-  collection the item shows "Make real" and toasts instead of acting.
-- **Make ephemeral** (real cards): `POST /api/decks/[id]/cards/ephemeralize`
+  collection, so the ephemeral copy itself becomes a new collection card. The deck
+  assignment is untouched, so no array write is needed.
+- **Use a card already in <active collection>…**: opens `FillDeckDialog` scoped to this one
+  card (`ephemeralId` prop; `buildFillGroups(..., { onlyEphemeralIds })`). It lists the
+  active collection's copies of the same card (any printing) that aren't in a deck; the
+  pick replaces the placeholder through `POST /api/decks/[id]/fill` like a whole-deck fill.
+  The deck page passes the opener down as `DeckView`'s `onPickExistingCard`, exposed to the
+  cards by `DeckCardActionsContext`; without it (outside a deck page) the item is hidden.
+- With no active collection both items name no collection and toast instead of acting.
+
+Real cards get one:
+
+- **Make ephemeral**: `POST /api/decks/[id]/cards/ephemeralize`
   `{ physicalCardId }` → `{ ephemeralCardId }` (`ephemeralizeDeckCard` in
   `src/lib/server/deckEphemeral.ts`, client `useEphemeralizeDeckCard`).
   - It creates an ephemeral copy that keeps the real copy's `finish`, `condition`, `notes`,
@@ -124,8 +136,10 @@ conversions keep the card's exact place in the deck:
     this deck or is already ephemeral.
 
 Tests: integration `tests/integration/deckEphemeralize.test.ts` and the "makes an
-ephemeral deck card real" case in `physicalCards.test.ts`; jsdom the "make real / make
-ephemeral" block in `deck-view/__tests__/DeckColumn.test.tsx` and
+ephemeral deck card real" case in `physicalCards.test.ts`; unit the `onlyEphemeralIds` case
+in `src/lib/__tests__/fillDeck.test.ts`; jsdom the "ephemeral <-> real conversions" block in
+`deck-view/__tests__/DeckColumn.test.tsx`, the "for one card" block in
+`FillDeckDialog.test.tsx`, and
 `src/hooks/react-query/__tests__/useEphemeralizeDeckCard.test.tsx`; e2e
 `e2e/ephemeralConversion.spec.ts`.
 

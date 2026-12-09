@@ -10,7 +10,7 @@ const fixtures = JSON.parse(readFileSync(join(__dirname, ".auth", "fixtures.json
   ecEphemeralId: string;
 };
 
-// Uses its own deck and source collection. "Make real" adds a copy to the active
+// Uses its own deck and source collection. "Add as new card" adds a copy to the active
 // collection, so the spec deletes that copy at the end to leave it as it found it.
 test("deck cards convert between real and ephemeral from the context menu", async ({ page }) => {
   const { ecCollectionId, ecDeckId, ecColumnId, ecRealId, ecEphemeralId } = fixtures;
@@ -40,7 +40,7 @@ test("deck cards convert between real and ephemeral from the context menu", asyn
   await expect(page.getByText("1 cards")).toBeVisible();
   await expect(page.getByText("Ephemeral Conversion Deck")).toHaveCount(0);
 
-  // Ephemeral → real: joins the active collection and keeps its spot.
+  // Ephemeral → real (new card): joins the active collection and keeps its spot.
   await page.goto(`/my-cards/decks/${ecDeckId}`);
   const ephemeral = page.getByTestId(`deck-card-${ecEphemeralId}`);
   await expect(ephemeral).toHaveAttribute("data-ephemeral", "true", { timeout: 15_000 });
@@ -48,10 +48,32 @@ test("deck cards convert between real and ephemeral from the context menu", asyn
     (r) => r.request().method() === "PATCH" && r.url().endsWith("/api/physical-cards") && r.ok()
   );
   await ephemeral.click({ button: "right" });
-  await page.getByRole("menuitem", { name: /^Make real in / }).click();
+  await page.getByRole("menuitem", { name: /^Add as new card to / }).click();
   await moved;
   await expect(ephemeral).not.toHaveAttribute("data-ephemeral", "true");
   await expect(cardsInColumn.nth(1)).toHaveAttribute("data-testid", `deck-card-${ecEphemeralId}`);
+
+  // Make it ephemeral again: that real copy is now loose in the active collection…
+  const reswapped = page.waitForResponse((r) => r.url().endsWith("/cards/ephemeralize") && r.ok());
+  await ephemeral.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Make ephemeral" }).click();
+  const { ephemeralCardId: standInId } = await (await reswapped).json();
+  const standIn = page.getByTestId(`deck-card-${standInId}`);
+  await expect(standIn).toHaveAttribute("data-ephemeral", "true");
+
+  // …so "Use a card already in" can pick that existing copy for the slot.
+  await standIn.click({ button: "right" });
+  await page.getByRole("menuitem", { name: /^Use a card already in / }).click();
+  await expect(page.getByRole("heading", { name: "Use a Card You Already Own" })).toBeVisible();
+  await page.getByTestId(`fill-candidate-${ecEphemeralId}`).click();
+  const filled = page.waitForResponse(
+    (r) => r.request().method() === "POST" && r.url().endsWith(`/api/decks/${ecDeckId}/fill`)
+  );
+  await page.getByRole("button", { name: "Use this card" }).click();
+  await filled;
+  await expect(standIn).toHaveCount(0);
+  await expect(cardsInColumn.nth(1)).toHaveAttribute("data-testid", `deck-card-${ecEphemeralId}`);
+  await expect(ephemeral).not.toHaveAttribute("data-ephemeral", "true");
 
   // Clean up the copy that was added to the active collection.
   const deleted = page.waitForResponse(
