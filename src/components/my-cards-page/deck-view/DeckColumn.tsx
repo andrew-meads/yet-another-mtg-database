@@ -26,7 +26,7 @@ import {
   Library,
   Trash2,
   Layers,
-  Sparkles,
+  Ghost,
   ArrowRightLeft,
   PackagePlus,
   PackageSearch
@@ -253,7 +253,7 @@ function DeckCardImage({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <div className="flex items-center gap-1 rounded bg-black/70 px-1 py-0.5">
-                    <Sparkles className="size-3 shrink-0 text-white" />
+                    <Ghost className="size-3 shrink-0 text-white" />
                   </div>
                 </TooltipTrigger>
                 <TooltipContent>Ephemeral — exists only in this deck</TooltipContent>
@@ -381,7 +381,7 @@ function DeckCardImage({
         ) : (
           <>
             <ContextMenuItem onClick={makeEphemeral}>
-              <Sparkles className="mr-2 size-4" />
+              <Ghost className="mr-2 size-4" />
               <MenuItemLabel detail={`Card returns to ${homeCollection}; a copy stays here`}>
                 Replace with ephemeral copy
               </MenuItemLabel>

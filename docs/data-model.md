@@ -93,7 +93,7 @@ deck: the deck `cards` `op:"remove"` deletes an ephemeral card instead of cleari
 and `DELETE /api/decks/[id]` deletes its ephemeral cards (collection-backed cards just lose
 their deck).
 
-In the deck view they carry a corner `Sparkles` badge (`DeckColumn.tsx`) and may only be
+In the deck view they carry a corner `Ghost` badge (`DeckColumn.tsx`) and may only be
 **reordered within their own deck** — dropping them on a collection or a different deck is
 a no-op (guarded in `useDropDispatch` + the drop targets' `canDrop`; ephemeral state flows
 via `PhysicalCardDragItem.isEphemeral`).
