@@ -56,6 +56,16 @@ interface DeckColumnProps {
   muted?: boolean;
 }
 
+/** A menu item's text: the action, plus an optional muted line saying what it does. */
+function MenuItemLabel({ children, detail }: { children: React.ReactNode; detail?: string }) {
+  return (
+    <span className="flex min-w-0 flex-col">
+      <span className="truncate">{children}</span>
+      {detail && <span className="text-muted-foreground text-xs">{detail}</span>}
+    </span>
+  );
+}
+
 /** A single physical-card image within a column's overlapping stack. */
 function DeckCardImage({
   deckId,
@@ -101,6 +111,7 @@ function DeckCardImage({
   const moveToCollection = useMovePhysicalCards();
   const ephemeralize = useEphemeralizeDeckCard();
   const { pickExistingCard } = useDeckCardActions();
+  const homeCollection = card.collectionName ?? "its collection";
 
   // An ephemeral card becomes real by joining the active collection as a new card;
   // it keeps its place in the deck (the collection move leaves deck assignments alone).
@@ -296,14 +307,22 @@ function DeckCardImage({
           )}
         </div>
       </ContextMenuTrigger>
-      <ContextMenuContent>
+      <ContextMenuContent className="max-w-80">
         {/* Removing an ephemeral card deletes it entirely (it has no collection
-            to fall back to), so a single action serves both purposes. */}
+            to fall back to), so the one action says which applies. */}
         <ContextMenuItem
           onClick={() => deckCardOp.mutate({ deckId, op: "remove", physicalCardIds: [card._id] })}
         >
           <Layers className="mr-2 size-4" />
-          Remove from deck
+          <MenuItemLabel
+            detail={
+              card.isEphemeral
+                ? "Deletes it: it isn't in any collection"
+                : `Stays in ${homeCollection}`
+            }
+          >
+            Remove from deck
+          </MenuItemLabel>
         </ContextMenuItem>
         {moveTargets.length > 0 && (
           <ContextMenuSub>
@@ -332,34 +351,38 @@ function DeckCardImage({
           <>
             <ContextMenuItem onClick={makeReal}>
               <PackagePlus className="mr-2 size-4" />
-              <span className="truncate">
+              <MenuItemLabel detail="Turns this ephemeral card into a real one">
                 {activeCollection
                   ? `Add as new card to ${activeCollection.name}`
                   : "Add as new card to collection"}
-              </span>
+              </MenuItemLabel>
             </ContextMenuItem>
             {pickExistingCard && (
               <ContextMenuItem onClick={pickExisting}>
                 <PackageSearch className="mr-2 size-4" />
-                <span className="truncate">
+                <MenuItemLabel detail="Swap in a copy you own that isn't in a deck">
                   {activeCollection
                     ? `Use a card already in ${activeCollection.name}…`
                     : "Use a card already in collection…"}
-                </span>
+                </MenuItemLabel>
               </ContextMenuItem>
             )}
           </>
         ) : (
-          <ContextMenuItem onClick={makeEphemeral}>
-            <Sparkles className="mr-2 size-4" />
-            Make ephemeral
-          </ContextMenuItem>
-        )}
-        {!card.isEphemeral && (
-          <ContextMenuItem onClick={() => deleteCard.mutate(card._id)}>
-            <Trash2 className="mr-2 size-4" />
-            Delete card
-          </ContextMenuItem>
+          <>
+            <ContextMenuItem onClick={makeEphemeral}>
+              <Sparkles className="mr-2 size-4" />
+              <MenuItemLabel detail={`Card returns to ${homeCollection}; a copy stays here`}>
+                Replace with ephemeral copy
+              </MenuItemLabel>
+            </ContextMenuItem>
+            <ContextMenuItem variant="destructive" onClick={() => deleteCard.mutate(card._id)}>
+              <Trash2 className="mr-2 size-4" />
+              <MenuItemLabel detail={`Removes it from ${homeCollection} and this deck`}>
+                Delete card permanently
+              </MenuItemLabel>
+            </ContextMenuItem>
+          </>
         )}
       </ContextMenuContent>
     </ContextMenu>

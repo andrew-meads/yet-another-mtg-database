@@ -469,10 +469,10 @@ describe("DeckColumn ephemeral <-> real conversions", () => {
     );
   }
 
-  it("offers 'Make ephemeral' (and no collection options) on a real card", async () => {
+  it("offers 'Replace with ephemeral copy' (and no collection options) on a real card", async () => {
     const { getByTestId, findByText, queryByText } = renderCard(false, vi.fn());
     fireEvent.contextMenu(getByTestId("deck-card-p0"));
-    fireEvent.click(await findByText("Make ephemeral"));
+    fireEvent.click(await findByText("Replace with ephemeral copy"));
     expect(queryByText(/Add as new card/)).toBeNull();
     expect(queryByText(/Use a card already in/)).toBeNull();
     expect(h.ephemeralize).toHaveBeenCalledWith(
@@ -485,7 +485,7 @@ describe("DeckColumn ephemeral <-> real conversions", () => {
     const { getByTestId, findByText, queryByText } = renderCard(true);
     fireEvent.contextMenu(getByTestId("deck-card-p0"));
     fireEvent.click(await findByText("Add as new card to Binder"));
-    expect(queryByText("Make ephemeral")).toBeNull();
+    expect(queryByText("Replace with ephemeral copy")).toBeNull();
     expect(h.moveToCollection).toHaveBeenCalledWith(
       { physicalCardIds: ["p0"], collectionId: "coll-active" },
       expect.anything()
@@ -522,13 +522,35 @@ describe("DeckColumn ephemeral <-> real conversions", () => {
     expect(h.toastError).toHaveBeenCalledWith(expect.stringContaining("active collection"));
   });
 
+  it("says what each action does to a real card, naming its collection", async () => {
+    const { getByTestId, findByText, getByText } = render(
+      <DeckColumn
+        deckId="deck-1"
+        sectionId="sec-1"
+        column={{ _id: "col-1", cards: [{ ...makeCard("p0"), collectionName: "Binder" }] }}
+      />
+    );
+    fireEvent.contextMenu(getByTestId("deck-card-p0"));
+    expect(await findByText("Stays in Binder")).toBeInTheDocument();
+    expect(getByText("Card returns to Binder; a copy stays here")).toBeInTheDocument();
+    expect(getByText("Delete card permanently")).toBeInTheDocument();
+    expect(getByText("Removes it from Binder and this deck")).toBeInTheDocument();
+  });
+
+  it("warns that removing an ephemeral card deletes it, and offers no 'Delete card'", async () => {
+    const { getByTestId, findByText, queryByText } = renderCard(true);
+    fireEvent.contextMenu(getByTestId("deck-card-p0"));
+    expect(await findByText("Deletes it: it isn't in any collection")).toBeInTheDocument();
+    expect(queryByText(/Delete card/)).toBeNull();
+  });
+
   it("reports a failed conversion in a toast", async () => {
     h.ephemeralize.mockImplementationOnce((_vars, opts: { onError: (e: Error) => void }) =>
       opts.onError(new Error("That card is not in this deck"))
     );
     const { getByTestId, findByText } = renderCard(false);
     fireEvent.contextMenu(getByTestId("deck-card-p0"));
-    fireEvent.click(await findByText("Make ephemeral"));
+    fireEvent.click(await findByText("Replace with ephemeral copy"));
     expect(h.toastError).toHaveBeenCalledWith("Failed to make card ephemeral", {
       description: "That card is not in this deck"
     });

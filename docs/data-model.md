@@ -107,6 +107,10 @@ action.
 
 **Converting a single deck card** (deck card right-click menu, `DeckColumn.tsx`). Every
 conversion keeps the card's exact place in the deck.
+Each menu item has a muted second line (`MenuItemLabel`) saying what it does, naming the
+card's collection where it matters: "Remove from deck" says the card stays in its collection,
+or that an ephemeral card is deleted, and the real-card-only "Delete card permanently" is
+styled destructive.
 
 Ephemeral cards get two ways to become real, worded to make clear which one creates a card:
 
@@ -124,7 +128,7 @@ Ephemeral cards get two ways to become real, worded to make clear which one crea
 
 Real cards get one:
 
-- **Make ephemeral**: `POST /api/decks/[id]/cards/ephemeralize`
+- **Replace with ephemeral copy**: `POST /api/decks/[id]/cards/ephemeralize`
   `{ physicalCardId }` → `{ ephemeralCardId }` (`ephemeralizeDeckCard` in
   `src/lib/server/deckEphemeral.ts`, client `useEphemeralizeDeckCard`).
   - It creates an ephemeral copy that keeps the real copy's `finish`, `condition`, `notes`,

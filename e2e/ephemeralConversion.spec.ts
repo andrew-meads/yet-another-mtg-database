@@ -27,7 +27,7 @@ test("deck cards convert between real and ephemeral from the context menu", asyn
   await page
     .getByTestId(`deck-card-${ecRealId}`)
     .click({ button: "right", position: { x: 20, y: 10 } });
-  await page.getByRole("menuitem", { name: "Make ephemeral" }).click();
+  await page.getByRole("menuitem", { name: "Replace with ephemeral copy" }).click();
   const { ephemeralCardId } = await (await swapped).json();
   await expect(page.getByTestId(`deck-card-${ecRealId}`)).toHaveCount(0);
   await expect(cardsInColumn.nth(0)).toHaveAttribute("data-testid", `deck-card-${ephemeralCardId}`);
@@ -56,7 +56,7 @@ test("deck cards convert between real and ephemeral from the context menu", asyn
   // Make it ephemeral again: that real copy is now loose in the active collection…
   const reswapped = page.waitForResponse((r) => r.url().endsWith("/cards/ephemeralize") && r.ok());
   await ephemeral.click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Make ephemeral" }).click();
+  await page.getByRole("menuitem", { name: "Replace with ephemeral copy" }).click();
   const { ephemeralCardId: standInId } = await (await reswapped).json();
   const standIn = page.getByTestId(`deck-card-${standInId}`);
   await expect(standIn).toHaveAttribute("data-ephemeral", "true");
@@ -80,7 +80,7 @@ test("deck cards convert between real and ephemeral from the context menu", asyn
     (r) => r.request().method() === "DELETE" && r.url().includes(ecEphemeralId) && r.ok()
   );
   await ephemeral.click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Delete card" }).click();
+  await page.getByRole("menuitem", { name: "Delete card permanently" }).click();
   await deleted;
   await expect(ephemeral).toHaveCount(0);
 });
