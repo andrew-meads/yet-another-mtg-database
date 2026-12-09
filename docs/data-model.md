@@ -108,9 +108,10 @@ action.
 **Converting a single deck card** (deck card right-click menu, `DeckColumn.tsx`). Every
 conversion keeps the card's exact place in the deck.
 Each menu item has a muted second line (`MenuItemLabel`) saying what it does, naming the
-card's collection where it matters: "Remove from deck" says the card stays in its collection,
-or that an ephemeral card is deleted, and the real-card-only "Delete card permanently" is
-styled destructive.
+card's collection where it matters ("Remove from deck" says the card stays in its
+collection). An ephemeral card has no "Remove from deck": taking it out of the deck deletes it,
+so its menu offers that as "Delete card permanently" (the same deck `remove` op). Both
+cards' "Delete card permanently" items are styled destructive.
 
 Ephemeral cards get two ways to become real, worded to make clear which one creates a card:
 

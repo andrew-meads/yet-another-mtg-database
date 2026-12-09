@@ -537,11 +537,22 @@ describe("DeckColumn ephemeral <-> real conversions", () => {
     expect(getByText("Removes it from Binder and this deck")).toBeInTheDocument();
   });
 
-  it("warns that removing an ephemeral card deletes it, and offers no 'Delete card'", async () => {
-    const { getByTestId, findByText, queryByText } = renderCard(true);
+  it("offers 'Delete card permanently' (not 'Remove from deck') on an ephemeral card", async () => {
+    const { getByTestId, findByText, getByText, queryByText } = renderCard(true);
     fireEvent.contextMenu(getByTestId("deck-card-p0"));
-    expect(await findByText("Deletes it: it isn't in any collection")).toBeInTheDocument();
-    expect(queryByText(/Delete card/)).toBeNull();
+    fireEvent.click(await findByText("Delete card permanently"));
+    expect(queryByText("Remove from deck")).toBeNull();
+    expect(h.deckCardOp).toHaveBeenCalledWith(
+      { deckId: "deck-1", op: "remove", physicalCardIds: ["p0"] },
+      expect.anything()
+    );
+    // The menu closes on select; reopen to check the explanation.
+    fireEvent.contextMenu(getByTestId("deck-card-p0"));
+    expect(await findByText("It only exists in this deck")).toBeInTheDocument();
+    expect(getByText("Delete card permanently").closest("[data-variant]")).toHaveAttribute(
+      "data-variant",
+      "destructive"
+    );
   });
 
   it("reports a failed conversion in a toast", async () => {

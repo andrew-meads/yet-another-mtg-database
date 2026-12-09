@@ -148,6 +148,17 @@ function DeckCardImage({
       }
     );
 
+  const removeFromDeck = () =>
+    deckCardOp.mutate(
+      { deckId, op: "remove", physicalCardIds: [card._id] },
+      {
+        onError: (error) =>
+          toast.error(card.isEphemeral ? "Failed to delete card" : "Failed to remove card", {
+            description: error.message
+          })
+      }
+    );
+
   // Moves just this card to the bottom of the target section's last column (the
   // server makes a column if the section has none).
   const moveToSection = (targetSectionId: string, lastColumnId?: string) =>
@@ -308,22 +319,14 @@ function DeckCardImage({
         </div>
       </ContextMenuTrigger>
       <ContextMenuContent className="max-w-80">
-        {/* Removing an ephemeral card deletes it entirely (it has no collection
-            to fall back to), so the one action says which applies. */}
-        <ContextMenuItem
-          onClick={() => deckCardOp.mutate({ deckId, op: "remove", physicalCardIds: [card._id] })}
-        >
-          <Layers className="mr-2 size-4" />
-          <MenuItemLabel
-            detail={
-              card.isEphemeral
-                ? "Deletes it: it isn't in any collection"
-                : `Stays in ${homeCollection}`
-            }
-          >
-            Remove from deck
-          </MenuItemLabel>
-        </ContextMenuItem>
+        {/* An ephemeral card has no collection to fall back to, so taking it out of
+            the deck deletes it: its menu offers that as "Delete" (below) instead. */}
+        {!card.isEphemeral && (
+          <ContextMenuItem onClick={removeFromDeck}>
+            <Layers className="mr-2 size-4" />
+            <MenuItemLabel detail={`Stays in ${homeCollection}`}>Remove from deck</MenuItemLabel>
+          </ContextMenuItem>
+        )}
         {moveTargets.length > 0 && (
           <ContextMenuSub>
             <ContextMenuSubTrigger>
@@ -367,6 +370,13 @@ function DeckCardImage({
                 </MenuItemLabel>
               </ContextMenuItem>
             )}
+            {/* The deck "remove" op deletes an ephemeral card outright. */}
+            <ContextMenuItem variant="destructive" onClick={removeFromDeck}>
+              <Trash2 className="mr-2 size-4" />
+              <MenuItemLabel detail="It only exists in this deck">
+                Delete card permanently
+              </MenuItemLabel>
+            </ContextMenuItem>
           </>
         ) : (
           <>
