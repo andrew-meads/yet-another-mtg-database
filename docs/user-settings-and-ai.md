@@ -159,8 +159,7 @@ Mirrors the SearchDocsPanel docked-panel pattern exactly. **`AiChatContext`**
 (`src/context/AiChatContext.tsx`, inside `SearchDocsProvider` in `Providers.tsx`) holds
 open state + the viewed-entity `chatContext`; opening either docked panel closes the
 other. **`AiChatPanel`** (`src/components/ai/AiChatPanel.tsx`) renders as a flex sibling
-in `MainWorkspace` (desktop `w-96 max-w-[90vw]` right dock, mobile `max-h-[50%]` top
-stack): `useChat` + `DefaultChatTransport` pointed at `/api/ai/chat` (agentId + context
+in `MainWorkspace` (a `w-96 max-w-[90vw]` right dock): `useChat` + `DefaultChatTransport` pointed at `/api/ai/chat` (agentId + context
 ride per-send via request `body`), message list with tool-activity chips
 (`toolPartLabel.ts` — pure, unit-tested), streaming indicator, stop button, "New chat",
 `AiNotConfigured` gate. Assistant text parts render as **Markdown** via `ChatMarkdown.tsx`

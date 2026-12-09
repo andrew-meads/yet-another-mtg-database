@@ -11,16 +11,11 @@ vi.mock("next-auth/react", () => ({
   signOut: h.signOut
 }));
 
-vi.mock("@/hooks/useIsDesktop", () => ({
-  useIsDesktop: () => ({ isDesktop: true, mounted: true })
-}));
-
 // AppBar renders the open-collections buttons, which pull in query/dnd hooks not
 // under test here — stub them out.
 vi.mock("@/components/OpenCollectionButtons", () => ({
   __esModule: true,
-  default: () => null,
-  OpenCollectionsList: () => null
+  default: () => null
 }));
 
 import AppBar from "@/components/AppBar";

@@ -180,8 +180,7 @@ locations list, and the selected-card panel.
   the source name in the footer; fetches the card's quote on mount.
 
 **Surfaces:** the **Card Search** table has a Price column (`CardsTable` fetches quotes
-for the visible cards and passes `priceQuote` to each `CardsTableRow`; the mobile
-`CardsInfiniteList` → `CardListItem` does the same); the **selected-card panel**'s Prices
+for the visible cards and passes `priceQuote` to each `CardsTableRow`); the **selected-card panel**'s Prices
 tab (and its Copies tab prices each location row); the **collection table** has a toggle
 (`DollarSign` button, persisted device-locally under `collection-show-prices`) that adds a
 Price column (`COLLECTION_GRID_PRICED` / `collectionGrid(showPrices)` in `grouping.ts`;

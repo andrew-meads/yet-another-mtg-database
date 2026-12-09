@@ -244,7 +244,7 @@ single-active invariant enforced server-side by `PATCH /api/collections/[id]/isA
 same kind* only). The two slots are independent: a collection and a deck can be active
 simultaneously. Only the collection is auto-provisioned (`ensureMainCollection` on first
 sign-in); having no active deck is normal. Both are set from the app-bar entity context
-menu / mobile star (`OpenCollectionButtons.tsx` → `setActiveEntity`) and read from
+menu (`OpenCollectionButtons.tsx` → `setActiveEntity`) and read from
 `OpenEntitiesContext` as `activeCollection` / `activeDeck`.
 
 ### Folders
@@ -280,8 +280,7 @@ entities.
   submitting an enclosing form). It is the "Folder" field of the create/edit dialog
   (`NewCollectionDialog`), and the popover behind **`EntityFolderControl`**, the folder line
   above a collection/deck page's title, which saves a move immediately. The app bar's
-  "More" menu shows folders as submenus (see [client-state.md](client-state.md)), the
-  mobile drawer shows each foldered entity's path beneath its name, and the My Cards
+  "More" menu shows folders as submenus (see [client-state.md](client-state.md)), and the My Cards
   landing page lists collections and decks through **`FolderedEntityList`**: each folder is
   a collapsible heading (expanded by default, not persisted) with its total count, nested
   folders indented inside it, and folders listed before that level's entities.
@@ -289,7 +288,7 @@ entities.
 Tests: unit `src/lib/__tests__/folders.test.ts`; integration
 `tests/integration/entityFolders.test.ts`; jsdom `FolderPicker.test.tsx` (+
 `EntityFolderControl`), `NewCollectionDialog.test.tsx`, the folder cases in
-`OpenCollectionButtons.test.tsx` (More menu + mobile drawer) and in the My Cards
+`OpenCollectionButtons.test.tsx` (More menu) and in the My Cards
 `page.test.tsx`; e2e `e2e/folders.spec.ts`.
 
 ## Write ordering & reconciliation

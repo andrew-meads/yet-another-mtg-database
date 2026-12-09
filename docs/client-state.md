@@ -3,7 +3,7 @@
 ## TanStack Query
 
 All server state goes through TanStack Query. Hooks live in `src/hooks/react-query/`
-(e.g. `useInfiniteCardsSearch`, `useRetrieveCollectionDetails`, `useRetrieveDeckDetails`,
+(e.g. `useCardsSearch`, `useRetrieveCollectionDetails`, `useRetrieveDeckDetails`,
 `useCreatePhysicalCard`, `useDeckCardOp`, and the deck-arrangement hooks in
 `useDeckSections` / `useDeckColumns`; `useSortSection` re-columns a section and `useReorderSections` reorders sections optimistically). Query keys: `["collection-summaries"]`,
 `["collection-details", id]`, `["deck-summaries"]`, `["deck-details", id]`,
@@ -33,9 +33,7 @@ Provider in `src/context/QueryProvider.tsx`; all providers composed in
   (`compareNames`: case-insensitive, numeric-aware). Each row has a pin toggle — a filled pin
   when pinned (click to unpin), disabled for the active collection/deck, which are always
   pinned. A folder holding the current page is highlighted, and the More trigger is
-  highlighted when the current page is an unpinned entity. The mobile
-  drawer (`OpenCollectionsList`) keeps its flat pinned / "Not pinned" lists and shows each
-  foldered entity's path beneath its name. Its `{ id, kind }` refs are server-synced via
+  highlighted when the current page is an unpinned entity. Its `{ id, kind }` refs are server-synced via
   `useServerSetting("pinnedEntities", …)`, seeded once from the pinned entries of the legacy
   `openEntities` section (`migrate`) and union-merged with pins made while the settings query
   was in flight. Exposes `pinnedEntities` (active collection, active deck, then pin order) /
@@ -106,8 +104,7 @@ Users:
   values on mount, so `onSearchChange` only resets to page 1 when the values actually
   differ (`sameSearch`). `storeSearchQuery` clears both keys, so links into search open on
   page 1, at the top. (The table scrolls inside its own `Table` container, reached through
-  the `containerRef` prop, not the window.) The mobile infinite list keeps its own scroll
-  in sessionStorage (`CardsInfiniteList`).
+  the `containerRef` prop, not the window.)
 - **Collection view**: each collection's table scroll (`collection-scroll-<id>`) and its
   "hide cards in decks" toggle (`collection-hide-deck-cards-<id>`); the keys come from
   `src/lib/collectionUtils.tsx`. There is no `resetKey`.
@@ -123,8 +120,7 @@ scrolls to the top, and the page and scroll survive leaving, coming back, and a 
 ## Selected-card panel
 
 One shared component, **`src/components/card-details/CardDetailsPanel.tsx`**, renders the
-selected card on both desktop (`DesktopMainWorkspace`'s left column, `layout="split"`) and
-the mobile `/selected-card` page (`layout="stack"`): the `CardArtView` image plus
+selected card in `DesktopMainWorkspace`'s left column: the `CardArtView` image plus
 **`CardDetailsTabs`** — **Text** (`CardTextView`, the default), **Copies**
 (`CardLocationsView`, with the owned-copy count as a badge on the tab, read from the same
 `useCardLocations` query so it costs nothing extra) and **Prices** (`CardPricesPanel`, see
@@ -150,14 +146,12 @@ via `copySetFromCopies` + `copyPriceView`, quotes from one `useCardPriceQuotes` 
 listed printings, with a `RefreshPriceButton physicalCardIds` for that row). Clicking a
 row selects the card with those copies.
 
-**Hydration:** the selection and the remembered tab come from localStorage, which the
-server can't see, so `/selected-card` (a client page that is SSR'd) renders a blank frame
-until **`useMounted()`** (`src/hooks/useMounted.ts`, a `useSyncExternalStore` with a
-`false` server snapshot — no effect, no state, no lint suppression) reports true; without
-that guard React logged a hydration mismatch on every visit with a card selected. Desktop
-needs nothing extra because `MainWorkspace` already renders nothing until
-`useIsDesktop().mounted`. **Use `useMounted` for any other SSR'd client UI whose first
-frame depends on `useLocalStorage`.**
+**Hydration:** the selection, the remembered tab and the workspace panel sizes come from
+localStorage, which the server can't see, so `MainWorkspace` renders a blank frame until
+**`useMounted()`** (`src/hooks/useMounted.ts`, a `useSyncExternalStore` with a `false`
+server snapshot — no effect, no state, no lint suppression) reports true. **Use
+`useMounted` for any other SSR'd client UI whose first frame depends on
+`useLocalStorage`.**
 
 **Loading placeholders:** the Copies tab's count badge is replaced by a same-sized pulsing
 pill (`data-testid="copies-tab-count-pending"`) while `useCardLocations` is loading, so the
@@ -176,8 +170,7 @@ it without an effect; `onError` falls back to the "No image available" box,
 Tests: jsdom `src/components/__tests__/CardArtView.test.tsx`,
 `src/components/card-details/__tests__/CardDetailsPanel.test.tsx`,
 `src/components/__tests__/CardLocationsView.test.tsx`,
-`src/app/selected-card/__tests__/page.test.tsx` (server render via `renderToString` vs
-client render), `src/hooks/__tests__/useMounted.test.tsx`; e2e
+`src/hooks/__tests__/useMounted.test.tsx`; e2e
 `e2e/cardDetailsPanel.spec.ts` (Text tab first, nested deck row, no horizontal overflow,
 tab persistence, open button).
 

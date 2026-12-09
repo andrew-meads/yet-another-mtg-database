@@ -5,5 +5,5 @@ export default async function CustomSetsLayout({ children }: React.PropsWithChil
   const session = await getAuthSession();
   if (!session) return redirect("/login");
 
-  return <main className="mx-auto w-full max-w-3xl p-4 md:p-6">{children}</main>;
+  return <main className="mx-auto w-full max-w-3xl p-6">{children}</main>;
 }

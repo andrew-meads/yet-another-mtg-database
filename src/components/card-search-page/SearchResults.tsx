@@ -264,8 +264,8 @@ function PaginationControls() {
   const pageNumbers = getPageNumbers();
 
   return (
-    <div className="flex flex-col items-center gap-2 border-t pt-2 sm:flex-row sm:justify-between sm:gap-4 sm:pt-4">
-      <p className="text-muted-foreground text-center text-sm sm:text-left">
+    <div className="flex flex-row items-center justify-between gap-4 border-t pt-4">
+      <p className="text-muted-foreground text-left text-sm">
         Page {currentPage} of {totalPages} • {pagination.total} total cards
       </p>
       <Pagination key={`pages-${totalPages}`} className="mx-0 w-auto">

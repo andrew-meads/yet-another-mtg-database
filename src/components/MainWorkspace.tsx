@@ -9,7 +9,7 @@ import { useAiChat } from "@/context/AiChatContext";
 import SearchDocsPanel from "@/components/search/SearchDocsPanel";
 import AiChatPanel from "@/components/ai/AiChatPanel";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
-import { useIsDesktop } from "@/hooks/useIsDesktop";
+import { useMounted } from "@/hooks/useMounted";
 
 /**
  * localStorage key for persisting desktop panel layout sizes
@@ -19,50 +19,23 @@ const STORAGE_KEY = "layout/main-panels";
 /**
  * MainWorkspace Component
  *
- * Root component that provides a responsive workspace for viewing MTG cards and search results.
- * - On mobile (<768px): Simple scrollable layout
- * - On desktop (≥768px): Uses a resizable panel layout with card details on the left and content on the right
+ * The two-pane workspace shared by the search and My Cards pages: card details on the
+ * left, page content on the right, both in resizable panels whose sizes persist to
+ * localStorage. Rendering waits for mount because the panel sizes come from localStorage.
  *
  * @param props - Component props
  * @param props.children - Content to display in the main workspace area
  */
 export default function MainWorkspace({ children }: React.PropsWithChildren) {
-  const { isDesktop, mounted } = useIsDesktop();
-  // console.log("MainWorkspace isDesktop:", isDesktop);
+  const mounted = useMounted();
 
   return (
-    <div className="h-[calc(100dvh-64px)] min-h-[600px] w-full md:h-[calc(100vh-120px)]">
-      {!mounted ? (
-        <div className="size-full" />
-      ) : isDesktop ? (
+    <div className="h-[calc(100vh-120px)] min-h-[600px] w-full">
+      {mounted ? (
         <DesktopMainWorkspace>{children}</DesktopMainWorkspace>
       ) : (
-        <MobileMainWorkspace>{children}</MobileMainWorkspace>
+        <div className="size-full" />
       )}
-    </div>
-  );
-}
-
-/**
- * MobileMainWorkspace Component
- *
- * Mobile-optimized workspace for small screens (<768px).
- *
- * Features:
- * - Simple single-view layout displaying children content (search results, collections, etc.)
- * - Full-height scrollable area
- *
- * @param props - Component props
- * @param props.children - Content to display in the mobile workspace
- */
-function MobileMainWorkspace({ children }: React.PropsWithChildren) {
-  const { open: docsOpen } = useSearchDocs();
-  const { open: chatOpen } = useAiChat();
-  return (
-    <div className="flex h-full flex-col gap-2">
-      {docsOpen && <SearchDocsPanel className="max-h-[50%] shrink-0" />}
-      {chatOpen && <AiChatPanel className="max-h-[50%] shrink-0" />}
-      <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
     </div>
   );
 }
@@ -70,7 +43,7 @@ function MobileMainWorkspace({ children }: React.PropsWithChildren) {
 /**
  * DesktopMainWorkspace Component
  *
- * Desktop-optimized workspace using resizable panels for larger screens (≥768px).
+ * The resizable two-pane layout.
  *
  * Layout:
  * - Left panel: Card details (20% default width, collapsible, min 15%)
@@ -108,7 +81,7 @@ function DesktopMainWorkspace({ children }: React.PropsWithChildren) {
         {/* Left: Card Details — image on top, tabbed text/copies/prices below (CardDetailsPanel) */}
         <ResizablePanel defaultSize={layout[0]} minSize={15} collapsible>
           {selectedCard ? (
-            <CardDetailsPanel card={selectedCard} layout="split" />
+            <CardDetailsPanel card={selectedCard} />
           ) : (
             <div className="text-muted-foreground grid size-full place-items-center p-4">
               <div className="space-y-2 text-center">

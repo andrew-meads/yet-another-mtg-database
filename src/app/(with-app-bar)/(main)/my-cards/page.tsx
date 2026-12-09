@@ -108,7 +108,7 @@ export default function Page() {
           </p>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-2 gap-4">
           <div className="space-y-4 rounded-lg border p-6">
             <h3 className="text-xl font-semibold">Collections</h3>
             <p className="text-muted-foreground text-sm">
@@ -130,7 +130,7 @@ export default function Page() {
           </div>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-2 gap-4">
           <div className="rounded-lg border p-6">
             <h3 className="mb-4 flex items-center gap-2 text-xl font-semibold">
               {getEntityIcon("collection")} Collections

@@ -1,6 +1,8 @@
 # Routing & pages (`src/app/`)
 
-App Router with route groups (folders in parentheses don't affect URL paths):
+App Router with route groups (folders in parentheses don't affect URL paths). Layouts are
+desktop-only: there are no mobile-specific routes or branches (a new mobile UI will be
+built later).
 
 - `(with-app-bar)/` — adds the global `AppBar`. `(main)/` nested group adds the auth gate +
   `MainWorkspace` (the two-pane layout), containing `/search` and `/my-cards`.
@@ -18,8 +20,6 @@ App Router with route groups (folders in parentheses don't affect URL paths):
   in `AppBar` and a card on Settings. See [custom-sets.md](custom-sets.md).
 - `/scan` + `/scan/results` — camera capture and recognition results (client-side, uses
   `ScanContext`). See [card-scanning.md](card-scanning.md).
-- `/selected-card` — the mobile full-screen version of the selected-card panel (see
-  [client-state.md](client-state.md)).
 - API routes under `app/api/`: `cards` (incl. `cards/prices`, `cards/basic-lands`,
   `cards/locations`), `collections`, `decks`, `physical-cards`, `sets`, `tags`, `scan`,
   `exchange-rate`, `settings`, `ai`, `auth`, `custom-sets` (incl. `custom-sets/images`,
@@ -52,14 +52,13 @@ integration malformed-id cases in `collections.test.ts` / `decks.test.ts`; e2e
 Searching for the mascot by its full name, `noughty the dreadnought` (case-insensitive;
 plain, quoted, or `name:`-prefixed — see the accepted forms in `src/lib/easterEggs.ts`,
 `isNoughtyQuery`), never matches a card, so the **empty result** of the Card Search page
-(`CardsTable` / mobile `CardsInfiniteList`, both taking a `query` prop from the page's
-`searchParams.q`) and of a collection search (`CollectionTable`, on its `activeQuery`)
+(`CardsTable`, taking a `query` prop from the page's `searchParams.q`) and of a collection search (`CollectionTable`, on its `activeQuery`)
 renders `src/components/NoughtyEasterEgg.tsx` — the full `public/noughty.png` — instead of
 "No cards found". The matcher is pure and only ever swaps an *empty* result; the server
 still decides what matches.
 
-Tests: unit `src/lib/__tests__/easterEggs.test.ts`; jsdom `CardsTable`,
-`CardsInfiniteList`, and `CollectionTable` empty-state cases.
+Tests: unit `src/lib/__tests__/easterEggs.test.ts`; jsdom `CardsTable` and
+`CollectionTable` empty-state cases.
 
 ## Site icons
 

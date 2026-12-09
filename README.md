@@ -70,8 +70,7 @@ Built with Next.js 16 (App Router + API routes) and MongoDB.
   the title on its page. The **More** menu shows each folder as a submenu, and the My Cards
   page lists collections and decks under collapsible folder headings.
 - **Active collection & active deck** — mark one collection and one deck as "active"
-  from the app bar (right-click a pinned collection/deck → **Make active**, or tap its
-  star on mobile). The two are independent, and they become the default target for
+  from the app bar (right-click a pinned collection/deck → **Make active**). The two are independent, and they become the default target for
   quick-add actions. On the card-search page, select a card and press `+` (or `=`) to
   add it to the active collection, or `d` to add it to the active deck — the deck copy
   is created in your active collection and placed in the deck's first column, exactly

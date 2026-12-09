@@ -12,6 +12,10 @@ originates from Scryfall bulk JSON. Features: Scryfall-style search, collections
 with drag-and-drop, per-copy finish/condition and pricing, an AI deck advisor, and
 camera-based card scanning (proxied to the Python card-scanner backend in `card-scanner/`).
 
+The UI is **desktop-only** for now: the old mobile UI (separate nav, infinite-scroll search
+list, `/selected-card` page, `useIsDesktop` branches) was removed in 2026-12 to be rebuilt
+from scratch later. Don't add viewport-specific branches in the meantime.
+
 ## Planning & implementation checklist
 
 Any non-trivial plan must include steps for:
