@@ -44,7 +44,7 @@ Built with Next.js 16 (App Router + API routes) and MongoDB.
   assigned to a deck, so you can see what's actually free to build with.
 - **Finish & condition per copy** — every physical copy can record its finish
   (non-foil, foil, or etched foil) and condition (NM, LP, MP, HP, or DMG on the
-  TCGplayer scale). Pick them in the search page's "applied on add" bar so new copies
+  TCGplayer scale). Pick them in the search page's "Adding as" menu so new copies
   carry them, or change them later from a collection row's expanded editor (applies
   to every copy in that row). Copies with different finishes or conditions get their
   own rows, and non-default values show as small badges in the collection table, on
@@ -70,8 +70,7 @@ Built with Next.js 16 (App Router + API routes) and MongoDB.
   the title on its page. The **More** menu shows each folder as a submenu, and the My Cards
   page lists collections and decks under collapsible folder headings.
 - **Active collection & active deck** — mark one collection and one deck as "active"
-  from the app bar (right-click a pinned collection/deck → **Make active**, or tap its
-  star on mobile). The two are independent, and they become the default target for
+  from the app bar (right-click a pinned collection/deck → **Make active**). The two are independent, and they become the default target for
   quick-add actions. On the card-search page, select a card and press `+` (or `=`) to
   add it to the active collection, or `d` to add it to the active deck — the deck copy
   is created in your active collection and placed in the deck's first column, exactly
@@ -167,6 +166,11 @@ Built with Next.js 16 (App Router + API routes) and MongoDB.
   in for it, so switching cards never leaves the previous card's picture on screen, and
   the Copies tab keeps a placeholder pill where its count goes until the copies have
   loaded.
+- **Colour themes** — besides light and dark mode, pick a theme on the Settings page: the
+  plain default, or one of the mana family, a theme for each colour of Magic (White,
+  Blue, Black, Red, Green) and one for colourless artifacts, each with its own palette,
+  lettering and finishing touches in both light and dark mode. Your choice syncs to your
+  account.
 - **Hover card preview** — hovering a row in search results or a collection shows a card
   image preview, configurable on the **Settings page** (`/settings`, gear icon in the app
   bar): toggle it on/off, pick a size (small/normal/large), and set the show delay

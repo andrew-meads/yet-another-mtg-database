@@ -127,6 +127,9 @@ export interface UserSettingsDoc {
     currency: string;
     sources?: { id: string; enabled: boolean }[];
   };
+  appearance?: {
+    theme: string;
+  };
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -433,6 +436,15 @@ const pricingSettingsSchema = new Schema(
   { _id: false }
 );
 
+// No enum on `theme`: a theme removed later must not make old documents invalid; clients
+// normalize unknown ids to the default theme.
+const appearanceSettingsSchema = new Schema(
+  {
+    theme: { type: String, required: true }
+  },
+  { _id: false }
+);
+
 const pinnedEntityRefSchema = new Schema(
   {
     id: { type: String, required: true },
@@ -457,7 +469,8 @@ const userSettingsSchema = new Schema<UserSettingsDoc>(
     cardPreview: { type: cardPreviewSettingsSchema, default: undefined },
     pinnedEntities: { type: [pinnedEntityRefSchema], default: undefined },
     openEntities: { type: [openEntityRefSchema], default: undefined },
-    pricing: { type: pricingSettingsSchema, default: undefined }
+    pricing: { type: pricingSettingsSchema, default: undefined },
+    appearance: { type: appearanceSettingsSchema, default: undefined }
   },
   { strict: true, timestamps: true }
 );

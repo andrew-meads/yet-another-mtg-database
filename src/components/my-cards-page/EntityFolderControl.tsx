@@ -6,7 +6,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Label } from "@/components/ui/label";
 import { FolderPicker } from "@/components/my-cards-page/FolderPicker";
 import { FolderPath, effectiveFolder, formatFolderPath, sameFolder } from "@/lib/folders";
-import clsx from "clsx";
 
 interface EntityFolderControlProps {
   /** The entity's stored folder (absent = root). */
@@ -44,14 +43,17 @@ export function EntityFolderControl({
           type="button"
           disabled={disabled}
           data-testid="entity-folder"
-          aria-label={`Folder: ${formatFolderPath(path)}. Change folder`}
-          className={clsx(
-            "text-muted-foreground hover:text-foreground mb-1 flex max-w-full cursor-pointer items-center gap-1.5 rounded-sm text-sm transition-colors disabled:cursor-default",
-            path.length === 0 && "italic"
-          )}
+          // Filed: the path alone wouldn't say what clicking does. Unfiled: the visible
+          // "Add to a folder" already does.
+          aria-label={
+            path.length > 0 ? `Folder: ${formatFolderPath(path)}. Change folder` : undefined
+          }
+          className="text-muted-foreground hover:text-foreground mb-1 flex max-w-full cursor-pointer items-center gap-1.5 rounded-sm text-sm transition-colors disabled:cursor-default"
         >
           <Folder className="size-3.5 shrink-0" />
-          <span className="truncate">{formatFolderPath(path)}</span>
+          <span className="truncate">
+            {path.length === 0 ? "Add to a folder" : formatFolderPath(path)}
+          </span>
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-80">

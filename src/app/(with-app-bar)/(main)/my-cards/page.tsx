@@ -24,7 +24,7 @@ import { useRetrieveDeckSummaries } from "@/hooks/react-query/useRetrieveDeckSum
 import { FolderedEntityList } from "@/components/my-cards-page/FolderedEntityList";
 import { getEntityIcon } from "@/lib/collectionUtils";
 import { formatDeckCardCount } from "@/lib/deckUtils";
-import { HomeIcon } from "lucide-react";
+import { HomeIcon, Plus } from "lucide-react";
 
 type CreateKind = "collection" | "deck";
 
@@ -99,42 +99,23 @@ export default function Page() {
     <>
       <div className="mx-auto h-full space-y-6 overflow-y-auto">
         <div>
-          <h2 className="mb-2 flex items-center gap-2 text-2xl font-bold">
-            <HomeIcon className="size-6" />
+          <h1 className="mb-2 flex items-center gap-2 text-2xl font-bold">
+            <HomeIcon className="size-6" aria-hidden />
             My Cards
-          </h2>
+          </h1>
           <p className="text-muted-foreground">
             Manage your Magic: The Gathering collections and decks.
           </p>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="space-y-4 rounded-lg border p-6">
-            <h3 className="text-xl font-semibold">Collections</h3>
-            <p className="text-muted-foreground text-sm">
-              Track which cards you own and their quantities.
-            </p>
-            <Button className="w-full" onClick={() => setDialogKind("collection")}>
-              New Collection
-            </Button>
-          </div>
-
-          <div className="space-y-4 rounded-lg border p-6">
-            <h3 className="text-xl font-semibold">Decks</h3>
-            <p className="text-muted-foreground text-sm">
-              Arrange your cards into decks with sections and columns.
-            </p>
-            <Button className="w-full" onClick={() => setDialogKind("deck")}>
-              New Deck
-            </Button>
-          </div>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="rounded-lg border p-6">
-            <h3 className="mb-4 flex items-center gap-2 text-xl font-semibold">
-              {getEntityIcon("collection")} Collections
-            </h3>
+        <div className="grid grid-cols-2 items-start gap-4">
+          <EntityListCard
+            kind="collection"
+            title="Collections"
+            description="Track which cards you own and their quantities."
+            newLabel="New Collection"
+            onNew={() => setDialogKind("collection")}
+          >
             {collections.length === 0 ? (
               <p className="text-muted-foreground text-sm">No collections yet.</p>
             ) : (
@@ -150,12 +131,15 @@ export default function Page() {
                 )}
               />
             )}
-          </div>
+          </EntityListCard>
 
-          <div className="rounded-lg border p-6">
-            <h3 className="mb-4 flex items-center gap-2 text-xl font-semibold">
-              {getEntityIcon("deck")} Decks
-            </h3>
+          <EntityListCard
+            kind="deck"
+            title="Decks"
+            description="Arrange your cards into decks with sections and columns."
+            newLabel="New Deck"
+            onNew={() => setDialogKind("deck")}
+          >
             {decks.length === 0 ? (
               <p className="text-muted-foreground text-sm">No decks yet.</p>
             ) : (
@@ -172,7 +156,7 @@ export default function Page() {
                 )}
               />
             )}
-          </div>
+          </EntityListCard>
         </div>
       </div>
 
@@ -196,5 +180,37 @@ export default function Page() {
         </AlertDialogContent>
       </AlertDialog>
     </>
+  );
+}
+
+/** One kind's card: heading, a one-line explanation, the "New" action, then the list. */
+function EntityListCard({
+  kind,
+  title,
+  description,
+  newLabel,
+  onNew,
+  children
+}: React.PropsWithChildren<{
+  kind: "collection" | "deck";
+  title: string;
+  description: string;
+  newLabel: string;
+  onNew: () => void;
+}>) {
+  return (
+    <section className="rounded-lg border p-6" aria-labelledby={`my-cards-${kind}s`}>
+      <div className="mb-1 flex items-center justify-between gap-4">
+        <h2 id={`my-cards-${kind}s`} className="flex items-center gap-2 text-xl font-semibold">
+          {getEntityIcon(kind)} {title}
+        </h2>
+        <Button size="sm" onClick={onNew}>
+          <Plus aria-hidden />
+          {newLabel}
+        </Button>
+      </div>
+      <p className="text-muted-foreground mb-4 text-sm">{description}</p>
+      {children}
+    </section>
   );
 }

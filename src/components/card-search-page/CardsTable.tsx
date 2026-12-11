@@ -393,7 +393,9 @@ function InternalCardsTable({
             <TableHead className="text-center">P/T</TableHead>
             <TableHead className="text-center">Loyalty</TableHead>
             <TableHead className="text-right">Price</TableHead>
-            <TableHead className="w-[50px]"></TableHead>
+            <TableHead className="w-[50px]">
+              <span className="sr-only">Add</span>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

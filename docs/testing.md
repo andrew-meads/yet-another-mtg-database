@@ -17,7 +17,9 @@ The suite (Vitest 4 + Playwright) lives in three Vitest projects plus E2E. Confi
 - **`jsdom`** (jsdom) — components, hooks, contexts, and app pages (`src/app/**`) via
   Testing Library + MSW. Global mocks (`next/navigation`, `next/image`, `matchMedia`)
   in `vitest.setup.jsdom.ts`; the `next/image` mock renders `unoptimized` as
-  `data-unoptimized="true"`.
+  `data-unoptimized="true"`. The setup also wraps every Testing Library `render` in a
+  `TooltipProvider` (as `Providers` does in the app), so components with tooltips render
+  without one of their own; a test's own `wrapper` goes inside it.
 
 ## E2E (`e2e/`, Playwright)
 
@@ -37,6 +39,13 @@ The suite (Vitest 4 + Playwright) lives in three Vitest projects plus E2E. Confi
   needn't be listed — they are always pinned.
 - Specs that would hit external services intercept the route with `page.route`
   (e.g. `pricing.spec.ts` intercepts the price refresh route).
+- The browser viewport is 1920×1080 (`playwright.config.ts`): the UI is desktop-only, and
+  at smaller widths the app bar moves pins into **More**, which would hide the pin buttons
+  many specs click.
+- **Accessibility**: `e2e/a11y.spec.ts` runs axe-core (`@axe-core/playwright`, WCAG 2.0–2.2
+  A/AA + best practices) over every page in light and dark mode, plus a selected card, an
+  open dialog and the signed-out login page, and fails on any violation. When you add a
+  page or a significant new UI state, add it to that spec's list.
 
 ## Where feature tests live
 

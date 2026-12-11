@@ -3,6 +3,7 @@ import { GET as getSettings, PATCH as patchSettings } from "@/app/api/settings/r
 import { PUT as putAiSettings } from "@/app/api/settings/ai/route";
 import { GET as getAiStatus } from "@/app/api/ai/status/route";
 import { UserSettingsModel } from "@/db/schema";
+import { getUserAppTheme } from "@/lib/server/userSettings";
 import { Types } from "mongoose";
 import { jsonRequest, seedUser, setTestUser } from "./helpers";
 
@@ -112,6 +113,21 @@ describe("PATCH /api/settings", () => {
     }
   });
 
+  it("persists the appearance section and rejects unknown themes", async () => {
+    const res = await patchSettings(
+      jsonRequest("/api/settings", "PATCH", { appearance: { theme: "green" } })
+    );
+    expect(res.status).toBe(200);
+    expect((await res.json()).settings.appearance).toEqual({ theme: "green" });
+    const readBack = await getSettings(jsonRequest("/api/settings", "GET"));
+    expect((await readBack.json()).settings.appearance).toEqual({ theme: "green" });
+
+    for (const appearance of [{ theme: "playmat" }, { theme: "" }, {}, { theme: "red", x: 1 }]) {
+      const bad = await patchSettings(jsonRequest("/api/settings", "PATCH", { appearance }));
+      expect(bad.status).toBe(400);
+    }
+  });
+
   it("rejects an empty patch", async () => {
     const res = await patchSettings(jsonRequest("/api/settings", "PATCH", {}));
     expect(res.status).toBe(400);
@@ -159,6 +175,29 @@ describe("PATCH /api/settings", () => {
     setTestUser(otherUser);
     const res = await getSettings(jsonRequest("/api/settings", "GET"));
     expect(await res.json()).toEqual({ settings: {} });
+  });
+});
+
+describe("getUserAppTheme", () => {
+  it("reads the default theme for a user with no settings", async () => {
+    expect(await getUserAppTheme(userId)).toBe("default");
+  });
+
+  it("reads the stored theme", async () => {
+    await patchSettings(jsonRequest("/api/settings", "PATCH", { appearance: { theme: "black" } }));
+    expect(await getUserAppTheme(userId)).toBe("black");
+  });
+
+  it("degrades a theme that no longer exists to the default", async () => {
+    await UserSettingsModel.create({
+      owner: new Types.ObjectId(userId),
+      appearance: { theme: "grimoire" }
+    });
+    expect(await getUserAppTheme(userId)).toBe("default");
+  });
+
+  it("degrades a failed read to the default", async () => {
+    expect(await getUserAppTheme("not-an-object-id")).toBe("default");
   });
 });
 

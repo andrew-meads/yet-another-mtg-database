@@ -19,11 +19,11 @@ import { useNewCardDragSource } from "@/hooks/drag-drop/useNewCardDragSource";
 import { useOpenEntitiesContext } from "@/context/OpenEntitiesContext";
 import { useSearchAddMeta } from "@/context/SearchAddMetaContext";
 import { getEntityIcon } from "@/lib/collectionUtils";
-import { Ghost, Star, Plus } from "lucide-react";
-import clsx from "clsx";
+import { Ghost, Plus } from "lucide-react";
 import { SetSvg } from "@/components/SetSvg";
 import PriceTag from "@/components/pricing/PriceTag";
 import { PriceQuote } from "@/types/CardPrice";
+import { clsx } from "cn";
 
 /**
  * Props for CardsTableRow component
@@ -243,8 +243,9 @@ export default function CardsTableRow({
                     e.stopPropagation();
                     handleAddToCollection();
                   }}
+                  aria-label={`Add ${card.name} to the active collection`}
                 >
-                  <Star className="size-4" />
+                  <Plus className="size-4" />
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
@@ -264,7 +265,7 @@ export default function CardsTableRow({
         <ContextMenuItem onClick={handleAddToCollection}>
           <div className="flex flex-1 flex-col">
             <div className="flex items-center">
-              <Star className="mr-2 size-4" />
+              <Plus className="mr-2 size-4" />
               Add to active collection
               <span className="text-muted-foreground ml-auto pl-4 text-xs">+ or =</span>
             </div>

@@ -6,6 +6,7 @@ import { Camera, X, SwitchCamera, AlertCircle, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useScanContext } from "@/context/ScanContext";
 import { usePostImageForScan } from "@/hooks/react-query/usePostImageForScan";
+import { cameraErrorMessage } from "@/lib/cameraErrorMessage";
 
 // Non-standard camera-focus members not present in the lib DOM types.
 type FocusCapabilities = MediaTrackCapabilities & { focusMode?: string[] };
@@ -70,10 +71,9 @@ export default function ScanPage() {
           mediaStream.getTracks().forEach((track) => track.stop());
         }
       } catch (err) {
-        console.error("Error accessing camera:", err);
-        if (mounted) {
-          setError("Unable to access camera. Please ensure camera permissions are granted.");
-        }
+        // Expected on machines without a camera, so not console.error (that's the dev overlay).
+        console.warn("Camera unavailable:", err);
+        if (mounted) setError(cameraErrorMessage(err));
       }
     }
 
@@ -165,7 +165,7 @@ export default function ScanPage() {
   };
 
   return (
-    <div className="fixed inset-0 flex flex-col bg-black">
+    <main className="fixed inset-0 flex flex-col bg-black">
       {/* Header */}
       <div className="z-10 flex items-center justify-between bg-black/50 p-4 backdrop-blur-sm">
         <h1 className="text-lg font-semibold text-white">Scan Cards</h1>
@@ -174,6 +174,7 @@ export default function ScanPage() {
           size="icon"
           onClick={handleClose}
           className="text-white hover:bg-white/20"
+          aria-label="Close scanner"
         >
           <X className="size-5" />
         </Button>
@@ -185,9 +186,7 @@ export default function ScanPage() {
           <div className="max-w-md p-6 text-center text-white">
             <AlertCircle className="mx-auto mb-3 size-8 text-red-400" />
             <p className="mb-2">{error}</p>
-            <p className="text-sm text-white/70">
-              You can still upload a photo using the button below.
-            </p>
+            <p className="text-sm text-white/70">You can still scan a photo instead.</p>
           </div>
         ) : (
           <>
@@ -235,7 +234,7 @@ export default function ScanPage() {
               <div className="flex items-start gap-3">
                 <AlertCircle className="mt-0.5 size-6 shrink-0 text-red-400" />
                 <div className="flex-1">
-                  <h3 className="mb-2 font-semibold text-white">Scan Failed</h3>
+                  <h2 className="mb-2 font-semibold text-white">Scan Failed</h2>
                   <p className="mb-4 text-sm text-white/90">{scanError}</p>
                   <Button
                     onClick={() => setScanError(null)}
@@ -262,6 +261,7 @@ export default function ScanPage() {
             disabled={!hasMultipleCameras || isPending}
             className="size-12 rounded-full text-white hover:bg-white/20 disabled:opacity-30"
             title="Switch camera"
+            aria-label="Switch camera"
           >
             <SwitchCamera className="size-5" />
           </Button>
@@ -274,6 +274,7 @@ export default function ScanPage() {
             disabled={!stream || isPending}
             className="size-16 rounded-full p-0"
             title="Capture photo"
+            aria-label="Capture photo"
           >
             {isPending ? (
               <div className="size-6 animate-spin rounded-full border-2 border-white border-t-transparent" />
@@ -283,16 +284,25 @@ export default function ScanPage() {
           </Button>
         )}
 
-        <Button
-          size="icon"
-          variant="ghost"
-          onClick={handleUploadClick}
-          disabled={isPending}
-          className="size-12 rounded-full text-white hover:bg-white/20 disabled:opacity-30"
-          title="Upload photo"
-        >
-          <Upload className="size-5" />
-        </Button>
+        {error ? (
+          // No live camera: uploading is the only way to scan, so make it a real button.
+          <Button onClick={handleUploadClick} disabled={isPending} variant="secondary">
+            <Upload aria-hidden />
+            Upload a photo
+          </Button>
+        ) : (
+          <Button
+            size="icon"
+            variant="ghost"
+            onClick={handleUploadClick}
+            disabled={isPending}
+            className="size-12 rounded-full text-white hover:bg-white/20 disabled:opacity-30"
+            title="Upload photo"
+            aria-label="Upload photo"
+          >
+            <Upload className="size-5" />
+          </Button>
+        )}
 
         <input
           ref={fileInputRef}
@@ -302,6 +312,6 @@ export default function ScanPage() {
           className="hidden"
         />
       </div>
-    </div>
+    </main>
   );
 }

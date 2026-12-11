@@ -3,7 +3,7 @@
 ## TanStack Query
 
 All server state goes through TanStack Query. Hooks live in `src/hooks/react-query/`
-(e.g. `useInfiniteCardsSearch`, `useRetrieveCollectionDetails`, `useRetrieveDeckDetails`,
+(e.g. `useCardsSearch`, `useRetrieveCollectionDetails`, `useRetrieveDeckDetails`,
 `useCreatePhysicalCard`, `useDeckCardOp`, and the deck-arrangement hooks in
 `useDeckSections` / `useDeckColumns`; `useSortSection` re-columns a section and `useReorderSections` reorders sections optimistically). Query keys: `["collection-summaries"]`,
 `["collection-details", id]`, `["deck-summaries"]`, `["deck-details", id]`,
@@ -33,9 +33,14 @@ Provider in `src/context/QueryProvider.tsx`; all providers composed in
   (`compareNames`: case-insensitive, numeric-aware). Each row has a pin toggle — a filled pin
   when pinned (click to unpin), disabled for the active collection/deck, which are always
   pinned. A folder holding the current page is highlighted, and the More trigger is
-  highlighted when the current page is an unpinned entity. The mobile
-  drawer (`OpenCollectionsList`) keeps its flat pinned / "Not pinned" lists and shows each
-  foldered entity's path beneath its name. Its `{ id, kind }` refs are server-synced via
+  highlighted when the current page is an entity without a visible inline button.
+  **Overflow:** `OpenCollectionButtons` measures the pinned buttons (all stay mounted; a
+  `ResizeObserver` on the strip re-fits on resize) and shows only the leading ones that fit
+  beside More (`countFitting`); the rest get `data-overflowed`, are `invisible`/`inert` and
+  absolutely positioned, and are reached through More — so pins never slide under the
+  controls on the right. Below `lg` the Card Search / Scan / My cards links show icons only,
+  and below `2xl` the title is the short "YAMTG DB", to leave the pins room. Each pin's
+  unpin x is its own button beside the link (never nested inside it). Its `{ id, kind }` refs are server-synced via
   `useServerSetting("pinnedEntities", …)`, seeded once from the pinned entries of the legacy
   `openEntities` section (`migrate`) and union-merged with pins made while the settings query
   was in flight. Exposes `pinnedEntities` (active collection, active deck, then pin order) /
@@ -78,8 +83,14 @@ card, the collection price toggle, the selected-card panel's tab, and the deck-e
 - **Deck-editor zoom**: one value for every deck under `"deck-view-zoom"`
   (`DECK_ZOOM_STORAGE_KEY`), read through `clampZoom` so a bad stored value falls back to
   100%. See [Deck-editor zoom](#deck-editor-zoom).
-- **Panel layout**: `react-resizable-panels` `autoSaveId`s `layout/main-panels` and
-  `layout/card-panel`; the selected-card tab under `layout/card-panel-tab`.
+- **Panel layout** (`react-resizable-panels` v4): `MainWorkspace` keeps the card-details
+  column's width (a percentage) under `layout/main-panels` itself (`storedDetailsWidth`
+  also accepts the pre-v4 `[details, content]` array); the image/details split is saved by
+  the library's `useDefaultLayout` (`react-resizable-panels:layout/card-panel`); the
+  selected-card tab under `layout/card-panel-tab`. The card-details column starts collapsed
+  while no card is selected and opens at the remembered width when one is; a collapsed
+  width is never saved as that width. v4 reads bare numeric sizes as **pixels**, so panel
+  sizes are written as `"20%"` strings, and panels need an `id` to appear in a layout.
 
 ## Per-tab view state (sessionStorage)
 
@@ -106,8 +117,7 @@ Users:
   values on mount, so `onSearchChange` only resets to page 1 when the values actually
   differ (`sameSearch`). `storeSearchQuery` clears both keys, so links into search open on
   page 1, at the top. (The table scrolls inside its own `Table` container, reached through
-  the `containerRef` prop, not the window.) The mobile infinite list keeps its own scroll
-  in sessionStorage (`CardsInfiniteList`).
+  the `containerRef` prop, not the window.)
 - **Collection view**: each collection's table scroll (`collection-scroll-<id>`) and its
   "hide cards in decks" toggle (`collection-hide-deck-cards-<id>`); the keys come from
   `src/lib/collectionUtils.tsx`. There is no `resetKey`.
@@ -123,8 +133,7 @@ scrolls to the top, and the page and scroll survive leaving, coming back, and a 
 ## Selected-card panel
 
 One shared component, **`src/components/card-details/CardDetailsPanel.tsx`**, renders the
-selected card on both desktop (`DesktopMainWorkspace`'s left column, `layout="split"`) and
-the mobile `/selected-card` page (`layout="stack"`): the `CardArtView` image plus
+selected card in `DesktopMainWorkspace`'s left column: the `CardArtView` image plus
 **`CardDetailsTabs`** — **Text** (`CardTextView`, the default), **Copies**
 (`CardLocationsView`, with the owned-copy count as a badge on the tab, read from the same
 `useCardLocations` query so it costs nothing extra) and **Prices** (`CardPricesPanel`, see
@@ -135,7 +144,7 @@ Tabs replaced the former three-way vertical split (image / locations / text), wh
 sideways and the rules text below the fold; each tab now gets the whole lower pane. Radix
 unmounts inactive tab content, so the Copies and Prices tabs fetch only when shown. The
 split layout is a vertical `ResizablePanelGroup` persisted by react-resizable-panels
-itself via `autoSaveId` (**`layout/card-panel`**; image pane `collapsible`, min 20%, tabs
+itself via `useDefaultLayout` (**`layout/card-panel`**; image pane `collapsible`, min 20%, tabs
 min 25%), and the last tab is remembered under **`layout/card-panel-tab`**
 (`useLocalStorage`; unknown values fall back to Text).
 
@@ -150,14 +159,12 @@ via `copySetFromCopies` + `copyPriceView`, quotes from one `useCardPriceQuotes` 
 listed printings, with a `RefreshPriceButton physicalCardIds` for that row). Clicking a
 row selects the card with those copies.
 
-**Hydration:** the selection and the remembered tab come from localStorage, which the
-server can't see, so `/selected-card` (a client page that is SSR'd) renders a blank frame
-until **`useMounted()`** (`src/hooks/useMounted.ts`, a `useSyncExternalStore` with a
-`false` server snapshot — no effect, no state, no lint suppression) reports true; without
-that guard React logged a hydration mismatch on every visit with a card selected. Desktop
-needs nothing extra because `MainWorkspace` already renders nothing until
-`useIsDesktop().mounted`. **Use `useMounted` for any other SSR'd client UI whose first
-frame depends on `useLocalStorage`.**
+**Hydration:** the selection, the remembered tab and the workspace panel sizes come from
+localStorage, which the server can't see, so `MainWorkspace` renders a blank frame until
+**`useMounted()`** (`src/hooks/useMounted.ts`, a `useSyncExternalStore` with a `false`
+server snapshot — no effect, no state, no lint suppression) reports true. **Use
+`useMounted` for any other SSR'd client UI whose first frame depends on
+`useLocalStorage`.**
 
 **Loading placeholders:** the Copies tab's count badge is replaced by a same-sized pulsing
 pill (`data-testid="copies-tab-count-pending"`) while `useCardLocations` is loading, so the
@@ -176,8 +183,7 @@ it without an effect; `onError` falls back to the "No image available" box,
 Tests: jsdom `src/components/__tests__/CardArtView.test.tsx`,
 `src/components/card-details/__tests__/CardDetailsPanel.test.tsx`,
 `src/components/__tests__/CardLocationsView.test.tsx`,
-`src/app/selected-card/__tests__/page.test.tsx` (server render via `renderToString` vs
-client render), `src/hooks/__tests__/useMounted.test.tsx`; e2e
+`src/hooks/__tests__/useMounted.test.tsx`; e2e
 `e2e/cardDetailsPanel.spec.ts` (Text tab first, nested deck row, no horizontal overflow,
 tab persistence, open button).
 
@@ -274,9 +280,53 @@ e2e `e2e/deckZoom.spec.ts` (keyboard ends, pointer snap, persistence across relo
 
 ## UI toolkit
 
-**shadcn/ui** (Radix primitives) in `src/components/ui/` + **Tailwind CSS v4** (config in
-`globals.css` / `postcss.config.mjs`, no `tailwind.config`). `mana-font` renders mana
-symbols. `sonner` toasts report every disallowed user action.
+**shadcn/ui** (shadcn CLI 4.x, `new-york` style, Radix base) in `src/components/ui/` +
+**Tailwind CSS v4** (config in `globals.css` / `postcss.config.mjs`, no `tailwind.config`).
+Components import Radix from the unified `radix-ui` package and `cn` from shadcn's `cn`
+package (which replaced clsx + tailwind-merge; `@/lib/utils` re-exports it for app code).
+A single `TooltipProvider` in `src/context/Providers.tsx` serves every `Tooltip`. `mana-font` renders mana
+symbols. `sonner` toasts (through the themed `ui/sonner.tsx` `Toaster`, so they follow
+light/dark) report every disallowed user action. Confirmations use
+`src/components/ConfirmDialog.tsx` (an `AlertDialog` whose button names the action, with a
+`destructive` style for irreversible deletes), never `window.confirm()`.
+
+Accessibility conventions (enforced by `e2e/a11y.spec.ts`): every page has one `h1` (a
+`sr-only` one where the design has no visible title) and headings don't skip levels; icon-only
+buttons carry an `aria-label`; form controls are labelled by `htmlFor`/`id` or `aria-label`;
+`ui/slider.tsx` forwards the slider's `aria-label` to its thumbs. Light-mode rarity colours
+for set icons (`--rarity-*-fill` in `globals.css`) are darker than the dark-mode ones so they
+keep 3:1 contrast on white.
+
+### Colour themes
+
+Besides light/dark mode (next-themes, device-local, the app bar's toggle), the user picks a
+**colour theme** on the settings page, synced to their account (`appearance.theme`). The
+registry is `src/lib/appThemes.ts`: `default` (plain shadcn neutral, the default) plus the
+**mana family**, one theme per colour of Magic and colourless artifacts (`white`, `blue`,
+`black`, `red`, `green`, `artifact`). Each has both a light and a dark mode.
+
+- **Applying**: a theme is `<html data-app-theme="…">`; the default is the absence of the
+  attribute and has no CSS. The root layout server-renders the attribute (no flash), and
+  `SettingsContext` keeps it in step after a change (`applyAppTheme`). An unknown or removed
+  id reads as the default (`normalizeAppTheme`), so old documents never break a page.
+- **Styling**: everything lives in `src/app/themes.css`: per theme, the shadcn tokens for
+  light and `.dark`, a display face (Figtree is the shared body face), and a signature in a
+  fixed set of places: the app bar (`data-theme-slot="appbar"` on `AppBar`'s header), the
+  wordmark (`data-theme-slot="wordmark"`, which also gets the theme's mana-symbol pip), the
+  primary nav's active item, the selected card's image pane (`data-testid="card-image-pane"`)
+  and the page ground. Keep those hooks stable when editing `AppBar` or the card panel.
+- **Fonts**: `src/app/themeFonts.ts` loads every theme font with `preload: false` and puts
+  their CSS variables on `<html>`; a browser downloads a font only once a rule using it
+  applies, so the default theme loads none of them and a theme fetches only its own.
+- **Adding a theme**: an id in `APP_THEME_IDS` and an `APP_THEMES` entry (the picker's
+  name, description, swatch colours and mana symbol), its blocks in `themes.css` (a
+  unit test checks both modes exist and the pip colour matches), any new font in
+  `themeFonts.ts`, and it joins `e2e/themes.spec.ts`'s axe sweep automatically.
+
+Regenerating components (`npx shadcn add <name> --overwrite`, then Prettier) overwrites three
+deliberate local changes, each marked "Local change to the shadcn component" in its file:
+`ui/slider.tsx` (labels on the thumbs, `thumbProps`), `ui/table.tsx` (`stickyHeader`,
+`containerRef`) and `ui/context-menu.tsx`, below. Check `git diff` for them afterwards.
 
 `ui/context-menu.tsx` differs from stock shadcn in one way: its items ignore the release of
 any button but the primary one. Radix selects an item when a press that began elsewhere is

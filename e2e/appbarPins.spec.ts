@@ -6,6 +6,10 @@ import { join } from "path";
 const fixtures = JSON.parse(readFileSync(join(__dirname, ".auth", "fixtures.json"), "utf-8")) as {
   mainCollectionId: string;
   sideCollectionId: string;
+  deckId: string;
+  ckDeckId: string;
+  ephDeckId: string;
+  afDeckId: string;
 };
 
 /**
@@ -99,4 +103,58 @@ test("a pinned collection button is a drop target for search cards", async ({ pa
   // The card now lives in the (previously empty) Side Binder collection.
   await page.goto(`/my-cards/collections/${sideCollectionId}`);
   await expect(page.getByText("Shivan Dragon").first()).toBeVisible({ timeout: 15_000 });
+});
+
+test("pinned buttons that don't fit the bar move into More instead of overlapping", async ({
+  page
+}) => {
+  const { mainCollectionId, sideCollectionId, deckId, ckDeckId, ephDeckId, afDeckId } = fixtures;
+  const pinned = [
+    { id: sideCollectionId, kind: "collection" as const },
+    { id: deckId, kind: "deck" as const },
+    { id: ckDeckId, kind: "deck" as const },
+    { id: ephDeckId, kind: "deck" as const },
+    { id: afDeckId, kind: "deck" as const }
+  ];
+  await seedPinnedEntities(page, pinned);
+  const allIds = [mainCollectionId, ...pinned.map((p) => p.id)];
+
+  await page.setViewportSize({ width: 900, height: 800 });
+  await page.goto("/my-cards");
+  await expect(page.getByTestId(`open-entity-${mainCollectionId}`)).toBeVisible({
+    timeout: 15_000
+  });
+
+  const more = page.getByTestId("open-entities-more");
+  const moreBox = (await more.boundingBox())!;
+  const customSetsBox = (await page.getByRole("link", { name: "Custom sets" }).boundingBox())!;
+  // More stays clear of the controls on the right.
+  expect(moreBox.x + moreBox.width).toBeLessThanOrEqual(customSetsBox.x);
+
+  // Every inline pin that is shown ends before More; at least one had to overflow.
+  let overflowed = 0;
+  for (const id of allIds) {
+    const button = page.getByTestId(`open-entity-${id}`);
+    if ((await button.getAttribute("data-overflowed")) !== null) {
+      overflowed++;
+      await expect(button).toBeHidden();
+      continue;
+    }
+    const box = (await button.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(moreBox.x);
+  }
+  expect(overflowed).toBeGreaterThan(0);
+
+  // The overflowed ones are still one click away in More.
+  await more.click();
+  for (const id of allIds) {
+    await expect(page.getByTestId(`open-entity-menu-${id}`)).toBeAttached();
+  }
+  await page.keyboard.press("Escape");
+
+  // Given room, every pin is inline again.
+  await page.setViewportSize({ width: 2400, height: 800 });
+  for (const id of allIds) {
+    await expect(page.getByTestId(`open-entity-${id}`)).not.toHaveAttribute("data-overflowed");
+  }
 });

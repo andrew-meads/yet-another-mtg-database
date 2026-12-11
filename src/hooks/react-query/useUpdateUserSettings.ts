@@ -2,6 +2,7 @@
 
 import { useMutation, UseMutationResult, useQueryClient } from "@tanstack/react-query";
 import {
+  AppearanceSettings,
   CardPreviewSettings,
   PinnedEntityRef,
   PricingSettings,
@@ -12,6 +13,7 @@ export interface UpdateUserSettingsRequest {
   cardPreview?: CardPreviewSettings;
   pinnedEntities?: PinnedEntityRef[];
   pricing?: PricingSettings;
+  appearance?: AppearanceSettings;
 }
 
 async function updateUserSettings(patch: UpdateUserSettingsRequest): Promise<UserSettingsResponse> {

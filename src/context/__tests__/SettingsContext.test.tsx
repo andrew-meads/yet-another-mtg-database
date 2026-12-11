@@ -9,12 +9,14 @@ import { renderHook, act } from "@testing-library/react";
  */
 const h = vi.hoisted(() => ({
   seed: undefined as unknown,
+  /** Per-section seeds, for tests that need one section stored and the rest absent. */
+  seeds: {} as Record<string, unknown>,
   writes: [] as unknown[]
 }));
 
 vi.mock("@/hooks/useServerSetting", () => ({
-  useServerSetting: (_section: string, initial: unknown) => {
-    const [value, setValue] = React.useState(h.seed ?? initial);
+  useServerSetting: (section: string, initial: unknown) => {
+    const [value, setValue] = React.useState(h.seeds[section] ?? h.seed ?? initial);
     const set = (next: unknown | ((prev: unknown) => unknown)) => {
       setValue((prev: unknown) => {
         const resolved = next instanceof Function ? next(prev) : next;
@@ -28,6 +30,7 @@ vi.mock("@/hooks/useServerSetting", () => ({
 
 import {
   SettingsProvider,
+  useAppearanceSettings,
   useCardPreviewSettings,
   DEFAULT_CARD_PREVIEW_SETTINGS,
   CARD_PREVIEW_MIN_DELAY,
@@ -39,7 +42,9 @@ const wrapper = ({ children }: { children: React.ReactNode }) =>
 
 beforeEach(() => {
   h.seed = undefined;
+  h.seeds = {};
   h.writes = [];
+  document.documentElement.removeAttribute("data-app-theme");
 });
 
 describe("SettingsContext", () => {
@@ -91,5 +96,44 @@ describe("SettingsContext", () => {
     const { result } = renderHook(() => useCardPreviewSettings());
     expect(result.current.cardPreview).toEqual(DEFAULT_CARD_PREVIEW_SETTINGS);
     expect(() => result.current.setCardPreview({ enabled: false })).not.toThrow();
+  });
+});
+
+describe("SettingsContext appearance", () => {
+  function themedWrapper(initialAppTheme?: "default" | "red") {
+    return function ThemedWrapper({ children }: { children: React.ReactNode }) {
+      return <SettingsProvider initialAppTheme={initialAppTheme}>{children}</SettingsProvider>;
+    };
+  }
+
+  it("starts from the theme the server rendered, without touching the page", () => {
+    document.documentElement.setAttribute("data-app-theme", "red");
+    const { result } = renderHook(() => useAppearanceSettings(), {
+      wrapper: themedWrapper("red")
+    });
+    expect(result.current.appearance).toEqual({ theme: "red" });
+    expect(document.documentElement.getAttribute("data-app-theme")).toBe("red");
+  });
+
+  it("defaults to the plain theme", () => {
+    const { result } = renderHook(() => useAppearanceSettings(), { wrapper });
+    expect(result.current.appearance).toEqual({ theme: "default" });
+    expect(document.documentElement.hasAttribute("data-app-theme")).toBe(false);
+  });
+
+  it("applies a chosen theme to the page at once and persists it", () => {
+    const { result } = renderHook(() => useAppearanceSettings(), { wrapper });
+    act(() => result.current.setAppearance({ theme: "green" }));
+    expect(document.documentElement.getAttribute("data-app-theme")).toBe("green");
+    expect(h.writes.at(-1)).toEqual({ theme: "green" });
+
+    act(() => result.current.setAppearance({ theme: "default" }));
+    expect(document.documentElement.hasAttribute("data-app-theme")).toBe(false);
+  });
+
+  it("reads a stored theme that no longer exists as the default", () => {
+    h.seeds.appearance = { theme: "grimoire" };
+    const { result } = renderHook(() => useAppearanceSettings(), { wrapper });
+    expect(result.current.appearance.theme).toBe("default");
   });
 });

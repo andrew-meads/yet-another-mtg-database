@@ -12,6 +12,10 @@ originates from Scryfall bulk JSON. Features: Scryfall-style search, collections
 with drag-and-drop, per-copy finish/condition and pricing, an AI deck advisor, and
 camera-based card scanning (proxied to the Python card-scanner backend in `card-scanner/`).
 
+The UI is **desktop-only** for now: the old mobile UI (separate nav, infinite-scroll search
+list, `/selected-card` page, `useIsDesktop` branches) was removed in 2026-12 to be rebuilt
+from scratch later. Don't add viewport-specific branches in the meantime.
+
 ## Planning & implementation checklist
 
 Any non-trivial plan must include steps for:
@@ -78,6 +82,7 @@ Copy `.env.example` to `.env` first. The full variable list, with defaults, is i
 | Card scanning: proxy + camera/results UI, and the Python scanner backend itself | `src/app/api/scan/`, `src/app/scan/`, `src/components/scan/`, `card-scanner/` | [docs/card-scanning.md](docs/card-scanning.md), [card-scanner/README.md](card-scanner/README.md) |
 | Bulk import, release-date backfill, whitelist script | `src/scripts/`, `src/lib/server/scryfallBulkStream.ts` | [docs/database-seeding.md](docs/database-seeding.md) |
 | Env vars, Scryfall etiquette, User-Agent instrumentation, set icons | `src/lib/scryfall.ts`, `src/instrumentation.ts` | [docs/external-apis.md](docs/external-apis.md) |
+| Colour themes (mana family): registry, `themes.css`, theme fonts, server-rendered `data-app-theme` | `src/lib/appThemes.ts`, `src/app/themes.css`, `src/app/themeFonts.ts` | [docs/client-state.md](docs/client-state.md#colour-themes) |
 | Test projects, E2E harness | `vitest.config.ts`, `tests/`, `e2e/` | [docs/testing.md](docs/testing.md) |
 | Docker, Caddy, compression | `Dockerfile`, `docker-compose*.yml` | [docs/deployment.md](docs/deployment.md) |
 
@@ -138,9 +143,12 @@ These bite across features. The docs explain the why.
 - **Adding a price source** = registry entry in `src/lib/priceSources.ts` + adapter in
   `src/lib/server/priceSources/` + `PRICE_SOURCE_ADAPTERS` entry.
 - **User preferences are server-synced through `useServerSetting`**; layout, search
-  strings, the selected card, and the price toggle are deliberately localStorage-only, and
-  per-tab "where was I" state (search results page, scroll positions) is sessionStorage
-  (`useSessionStorage`, `usePersistentScroll`).
+  strings, the selected card, the price toggle and light/dark mode are deliberately
+  localStorage-only, and per-tab "where was I" state (search results page, scroll
+  positions) is sessionStorage (`useSessionStorage`, `usePersistentScroll`).
+- **Colour themes style the app through fixed hooks**: `data-theme-slot` attributes (app
+  bar, wordmark), the primary nav's `aria-current` item and the `card-image-pane` test id
+  are selectors in `src/app/themes.css`. Renaming one silently unstyles every theme.
 - **SSR'd client UI whose first frame depends on `useLocalStorage` must guard with
   `useMounted()`** or React logs a hydration mismatch.
 - `src/instrumentation.ts` only runs at server boot — restart the dev server to pick up
@@ -159,6 +167,9 @@ These bite across features. The docs explain the why.
 - Remote image hosts are allow-listed in `next.config.ts`; add new hosts there.
 - Runtime request validation uses zod; schemas live next to the persistence helpers they
   protect.
-- UI is shadcn/ui (Radix) in `src/components/ui/` + Tailwind CSS v4 (no `tailwind.config`).
+- UI is shadcn/ui (CLI 4.x; unified `radix-ui` package, `cn` from the `cn` package) in
+  `src/components/ui/` + Tailwind CSS v4 (no `tailwind.config`). `ui/slider.tsx`,
+  `ui/table.tsx` and `ui/context-menu.tsx` carry local changes that regenerating overwrites
+  (see [docs/client-state.md](docs/client-state.md#ui-toolkit)).
 - `package.json` `overrides` pins exceljs's transitive `uuid`; keep it until exceljs
   updates its own dependency.

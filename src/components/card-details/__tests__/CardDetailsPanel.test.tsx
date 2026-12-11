@@ -55,7 +55,7 @@ beforeEach(() => {
 
 describe("CardDetailsTabs", () => {
   it("opens on the Text tab with the rules text visible and the other tabs unmounted", () => {
-    render(<CardDetailsTabs card={card} fill />);
+    render(<CardDetailsTabs card={card} />);
     expect(screen.getByRole("tab", { name: "Text" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByText("Lightning Bolt deals 3 damage to any target.")).toBeInTheDocument();
     expect(screen.queryByTestId("locations-view")).not.toBeInTheDocument();
@@ -64,7 +64,7 @@ describe("CardDetailsTabs", () => {
 
   it("switches tabs and remembers the last one in localStorage", async () => {
     const user = userEvent.setup();
-    render(<CardDetailsTabs card={card} fill />);
+    render(<CardDetailsTabs card={card} />);
 
     await user.click(screen.getByRole("tab", { name: /Copies/ }));
     expect(screen.getByTestId("locations-view")).toHaveTextContent("locations of Lightning Bolt");
@@ -77,19 +77,19 @@ describe("CardDetailsTabs", () => {
 
   it("restores the remembered tab on mount", () => {
     window.localStorage.setItem(CARD_PANEL_TAB_KEY, JSON.stringify("prices"));
-    render(<CardDetailsTabs card={card} fill />);
+    render(<CardDetailsTabs card={card} />);
     expect(screen.getByRole("tab", { name: "Prices" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByTestId("prices-panel")).toBeInTheDocument();
   });
 
   it("ignores an unknown remembered tab", () => {
     window.localStorage.setItem(CARD_PANEL_TAB_KEY, JSON.stringify("rulings"));
-    render(<CardDetailsTabs card={card} fill />);
+    render(<CardDetailsTabs card={card} />);
     expect(screen.getByRole("tab", { name: "Text" })).toHaveAttribute("aria-selected", "true");
   });
 
   it("shows the owned-copy count on the Copies tab, and nothing when unowned", () => {
-    const { rerender } = render(<CardDetailsTabs card={card} fill />);
+    const { rerender } = render(<CardDetailsTabs card={card} />);
     expect(screen.queryByTestId("copies-tab-count")).not.toBeInTheDocument();
 
     h.locations = {
@@ -109,13 +109,13 @@ describe("CardDetailsTabs", () => {
         }
       ]
     };
-    rerender(<CardDetailsTabs card={{ ...card }} fill />);
+    rerender(<CardDetailsTabs card={{ ...card }} />);
     expect(screen.getByTestId("copies-tab-count")).toHaveTextContent("3");
   });
 
   it("holds a placeholder pill in the badge's place while the copies are loading", () => {
     h.locationsLoading = true;
-    const { rerender } = render(<CardDetailsTabs card={card} fill />);
+    const { rerender } = render(<CardDetailsTabs card={card} />);
     expect(screen.getByTestId("copies-tab-count-pending")).toBeInTheDocument();
     expect(screen.queryByTestId("copies-tab-count")).not.toBeInTheDocument();
 
@@ -130,7 +130,7 @@ describe("CardDetailsTabs", () => {
         }
       ]
     };
-    rerender(<CardDetailsTabs card={{ ...card }} fill />);
+    rerender(<CardDetailsTabs card={{ ...card }} />);
     expect(screen.queryByTestId("copies-tab-count-pending")).not.toBeInTheDocument();
     expect(screen.getByTestId("copies-tab-count")).toHaveTextContent("1");
 
@@ -138,23 +138,15 @@ describe("CardDetailsTabs", () => {
     // instead of briefly dropping the badge.
     h.locationsLoading = true;
     h.locations = null;
-    rerender(<CardDetailsTabs card={{ ...card, name: "Grizzly Bears" }} fill />);
+    rerender(<CardDetailsTabs card={{ ...card, name: "Grizzly Bears" }} />);
     expect(screen.getByTestId("copies-tab-count-pending")).toBeInTheDocument();
     expect(screen.queryByTestId("copies-tab-count")).not.toBeInTheDocument();
   });
 });
 
 describe("CardDetailsPanel", () => {
-  it("stacks the image above the tabs in the mobile layout", () => {
-    render(<CardDetailsPanel card={card} layout="stack" />);
-    const art = screen.getByTestId("card-art");
-    const tabs = screen.getByTestId("card-details-tabs");
-    expect(art.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByText("Lightning Bolt deals 3 damage to any target.")).toBeInTheDocument();
-  });
-
-  it("splits the image pane from the tabs in the desktop layout", () => {
-    render(<CardDetailsPanel card={card} layout="split" />);
+  it("splits the image pane from the tabs", () => {
+    render(<CardDetailsPanel card={card} />);
     expect(screen.getByTestId("card-image-pane")).toContainElement(screen.getByTestId("card-art"));
     expect(screen.getByTestId("card-details-tabs")).toBeInTheDocument();
   });

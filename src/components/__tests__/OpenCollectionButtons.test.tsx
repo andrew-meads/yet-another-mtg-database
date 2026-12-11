@@ -66,7 +66,7 @@ vi.mock("@/hooks/useServerSetting", () => ({
 }));
 
 import { OpenEntitiesProvider } from "@/context/OpenEntitiesContext";
-import OpenCollectionButtons, { OpenCollectionsList } from "@/components/OpenCollectionButtons";
+import OpenCollectionButtons, { countFitting } from "@/components/OpenCollectionButtons";
 
 function renderButtons() {
   return render(
@@ -370,43 +370,19 @@ describe("OpenCollectionButtons", () => {
   });
 });
 
-describe("OpenCollectionsList (mobile)", () => {
-  function renderList() {
-    return render(
-      React.createElement(OpenEntitiesProvider, null, React.createElement(OpenCollectionsList))
-    );
-  }
-
-  it("lists pinned entities first, then the rest under 'Not pinned'", () => {
-    h.seedRefs = [{ id: "d1", kind: "deck" }];
-    renderList();
-
-    const rows = screen.getAllByTestId(/^mobile-entity-/).map((el) => el.dataset.testid);
-    expect(rows).toEqual(["mobile-entity-c1", "mobile-entity-d1", "mobile-entity-c2"]);
-    expect(screen.getByText("Not pinned")).toBeInTheDocument();
+describe("countFitting", () => {
+  it("counts the leading buttons that fit, including the gaps between them", () => {
+    expect(countFitting([100, 100, 100], 316, 8)).toBe(3);
+    expect(countFitting([100, 100, 100], 315, 8)).toBe(2);
+    expect(countFitting([100, 100, 100], 100, 8)).toBe(1);
+    expect(countFitting([100, 100, 100], 99, 8)).toBe(0);
   });
 
-  it("shows each foldered entity's folder path beneath its name", () => {
-    h.state.decks = [
-      { _id: "d1", name: "Burn", kind: "deck", owner: "o", folder: ["Modern", "Retired"] }
-    ];
-    renderList();
-
-    expect(screen.getByTestId("mobile-folder-d1")).toHaveTextContent("Modern / Retired");
-    // Root-level entities show no folder line.
-    expect(screen.queryByTestId("mobile-folder-c2")).not.toBeInTheDocument();
+  it("stops at the first button that doesn't fit, even if a later one would", () => {
+    expect(countFitting([50, 200, 20], 100, 8)).toBe(1);
   });
 
-  it("pins and unpins from the row buttons, but never offers unpin for the active entity", async () => {
-    const user = userEvent.setup();
-    renderList();
-
-    expect(screen.queryByLabelText("Unpin Main")).not.toBeInTheDocument();
-
-    await user.click(screen.getByLabelText("Pin Burn"));
-    expect(screen.getByLabelText("Unpin Burn")).toBeInTheDocument();
-
-    await user.click(screen.getByLabelText("Unpin Burn"));
-    expect(screen.getByLabelText("Pin Burn")).toBeInTheDocument();
+  it("fits everything when there is nothing to fit", () => {
+    expect(countFitting([], 0, 8)).toBe(0);
   });
 });

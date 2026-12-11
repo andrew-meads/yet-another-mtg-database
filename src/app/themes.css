@@ -1,0 +1,711 @@
+/*
+ * The colour themes (see src/lib/appThemes.ts). A theme is applied as
+ * <html data-app-theme="…">; the default theme is the absence of the attribute and has no
+ * rules here. Each theme sets the shadcn tokens for light and `.dark`, its fonts, and its
+ * signature in the slots the components mark with data-theme-slot (the app bar, the
+ * wordmark) plus the primary nav's active item, the selected card's image pane and the page
+ * ground. The fonts' CSS variables are defined on <html> (src/app/themeFonts.ts).
+ */
+
+/* The Mana symbol font, for the wordmark pip (the card text panel also loads it). */
+@import "mana-font/css/mana.min.css";
+
+/* ------------------------------------------------------------------------------------------
+ * Shared plumbing: one body face for the whole family, a display face per colour.
+ * ---------------------------------------------------------------------------------------- */
+html[data-app-theme] {
+  --theme-body: var(--font-figtree);
+}
+html[data-app-theme="white"] {
+  --theme-display: var(--font-cinzel);
+}
+html[data-app-theme="blue"] {
+  --theme-display: var(--font-spectral);
+}
+html[data-app-theme="black"] {
+  --theme-display: var(--font-figtree);
+}
+html[data-app-theme="red"] {
+  --theme-display: var(--font-anybody);
+}
+html[data-app-theme="green"] {
+  --theme-display: var(--font-fraunces);
+}
+html[data-app-theme="artifact"] {
+  --theme-display: var(--font-chakra);
+}
+html[data-app-theme] body {
+  /* For the font-sans utility; the default theme uses Tailwind's system font stack. */
+  --font-sans: var(--theme-body);
+  font-family: var(--theme-body), ui-sans-serif, system-ui, sans-serif;
+}
+html[data-app-theme] :is(h1, h2, h3, [data-theme-slot="wordmark"]) {
+  font-family: var(--theme-display);
+}
+
+/* Unselected tabs: shadcn fades the foreground to 60%, too faint on a tinted muted ground;
+   each theme's muted-foreground is chosen to clear 4.5:1 on its muted. */
+html[data-app-theme]:not(.dark) [data-slot="tabs-trigger"][data-state="inactive"]:not(:hover) {
+  color: var(--muted-foreground);
+}
+
+/* Faded counts (e.g. "More (5)") need full strength on a coloured primary. */
+html[data-app-theme] [data-variant="default"] .opacity-70 {
+  opacity: 0.92;
+}
+
+/* ==========================================================================================
+ * THE MANA FAMILY — one theme per colour of Magic, plus colourless artifacts. They share a
+ * body face (Figtree), the mana pip in front of the wordmark, and the same places for a
+ * signature: the app bar's edge, the active nav item, the light behind the selected card
+ * and the page ground. Everything else is the colour's own.
+ * ======================================================================================== */
+html[data-app-theme] [data-theme-slot="wordmark"]::before {
+  content: var(--pip-glyph);
+  font-family: "Mana";
+  font-weight: normal;
+  font-style: normal;
+  font-size: 1.05rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-right: 0.6rem;
+  border-radius: 50%;
+  color: #160f0a;
+  background: var(--pip-fill);
+  box-shadow: -1px 1px 0 color-mix(in oklab, black 55%, transparent);
+}
+
+/* ------------------------------------------------------------------------------------------
+ * W — WHITE: the sanctum at sunrise. Marble white and gold leaf by day; a vigil by
+ * candle-gold at night. Inscriptional capitals; light pours in from above.
+ * ---------------------------------------------------------------------------------------- */
+html[data-app-theme="white"] {
+  --pip-glyph: "\e600";
+  --pip-fill: #f0f2c0;
+  --sun: #c9a227;
+  --radius: 0.35rem;
+
+  --background: #f8f7f3;
+  --foreground: #24211b;
+  --card: #ffffff;
+  --card-foreground: #24211b;
+  --popover: #ffffff;
+  --popover-foreground: #24211b;
+  --primary: #85600a;
+  --primary-foreground: #ffffff;
+  --secondary: #f0ecdf;
+  --secondary-foreground: #3a3120;
+  --muted: #f2efe6;
+  --muted-foreground: #5f5849;
+  --accent: #f3edda;
+  --accent-foreground: #24211b;
+  --destructive: #b3261e;
+  --border: #e3ddcc;
+  --input: #d8d1bd;
+  --ring: #c9a227;
+}
+html[data-app-theme="white"].dark {
+  --sun: #f2d98a;
+  --background: #1a1b1f;
+  --foreground: #f3efe4;
+  --card: #222328;
+  --card-foreground: #f3efe4;
+  --popover: #25262c;
+  --popover-foreground: #f3efe4;
+  --primary: #f2d98a;
+  --primary-foreground: #2a2208;
+  --secondary: #2c2d33;
+  --secondary-foreground: #f3efe4;
+  --muted: #26272d;
+  --muted-foreground: #b6b1a4;
+  --accent: #2f2f33;
+  --accent-foreground: #fbf6e8;
+  --destructive: #ff8a7a;
+  --border: #35363d;
+  --input: #3f4047;
+  --ring: #f2d98a;
+}
+html[data-app-theme="white"] body {
+  background-image: radial-gradient(
+    ellipse 70% 45% at 50% -10%,
+    color-mix(in oklab, var(--sun) 16%, transparent),
+    transparent 70%
+  );
+  background-attachment: fixed;
+}
+html[data-app-theme="white"] :is(h1, h2, h3, [data-theme-slot="wordmark"]) {
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+html[data-app-theme="white"] [data-theme-slot="appbar"] {
+  background: transparent;
+  border-bottom: 1px solid color-mix(in oklab, var(--sun) 55%, var(--border));
+  box-shadow: 0 3px 0 -2px color-mix(in oklab, var(--sun) 35%, transparent);
+}
+html[data-app-theme="white"] nav[aria-label="Primary"] a[aria-current="page"] {
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--sun) 70%, transparent),
+    0 0 18px -2px color-mix(in oklab, var(--sun) 55%, transparent);
+}
+html[data-app-theme="white"] [data-testid="card-image-pane"] {
+  background: radial-gradient(
+    ellipse 80% 60% at 50% 0%,
+    color-mix(in oklab, var(--sun) 26%, transparent),
+    transparent 75%
+  );
+}
+
+/* ------------------------------------------------------------------------------------------
+ * U — BLUE: the archive under the sea. Tide-washed paper and ink-blue by day, the abyss by
+ * night. A scholar's serif, a tide line under the app bar, caustic light on the card.
+ * ---------------------------------------------------------------------------------------- */
+html[data-app-theme="blue"] {
+  --pip-glyph: "\e601";
+  --pip-fill: #b5cde3;
+  --tide: #2f7fc7;
+  --radius: 0.5rem;
+
+  --background: #edf3f8;
+  --foreground: #0f2133;
+  --card: #fbfdff;
+  --card-foreground: #0f2133;
+  --popover: #fbfdff;
+  --popover-foreground: #0f2133;
+  --primary: #17599a;
+  --primary-foreground: #ffffff;
+  --secondary: #dce8f2;
+  --secondary-foreground: #0f2133;
+  --muted: #e5eef5;
+  --muted-foreground: #45607a;
+  --accent: #e0ecf6;
+  --accent-foreground: #0f2133;
+  --destructive: #b3261e;
+  --border: #cddcea;
+  --input: #bccfe0;
+  --ring: #2f7fc7;
+}
+html[data-app-theme="blue"].dark {
+  --tide: #6cb8f0;
+  --background: #08131f;
+  --foreground: #dbe9f5;
+  --card: #0e1d2e;
+  --card-foreground: #dbe9f5;
+  --popover: #112236;
+  --popover-foreground: #dbe9f5;
+  --primary: #6cb8f0;
+  --primary-foreground: #04121f;
+  --secondary: #13263a;
+  --secondary-foreground: #dbe9f5;
+  --muted: #112336;
+  --muted-foreground: #93abc2;
+  --accent: #15293f;
+  --accent-foreground: #e9f3fb;
+  --destructive: #ff8a7a;
+  --border: #1d3349;
+  --input: #26405a;
+  --ring: #6cb8f0;
+}
+html[data-app-theme="blue"] body {
+  background-image: linear-gradient(
+    180deg,
+    transparent 40%,
+    color-mix(in oklab, var(--tide) 9%, transparent)
+  );
+  background-attachment: fixed;
+}
+html[data-app-theme="blue"] :is(h1, h2, h3) {
+  font-weight: 600;
+}
+html[data-app-theme="blue"] [data-theme-slot="wordmark"] {
+  font-weight: 600;
+  font-style: italic;
+  font-size: 1.7rem;
+}
+/* A tide line: deep blue to teal, fading out at both ends. */
+html[data-app-theme="blue"] [data-theme-slot="appbar"] {
+  position: relative;
+  border-bottom-color: transparent;
+}
+html[data-app-theme="blue"] [data-theme-slot="appbar"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--tide) 20%, #2bb3a6 65%, transparent);
+  box-shadow: 0 1px 10px color-mix(in oklab, var(--tide) 45%, transparent);
+}
+html[data-app-theme="blue"] nav[aria-label="Primary"] a[aria-current="page"] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  box-shadow: inset 0 -2px 0 var(--tide);
+}
+html[data-app-theme="blue"] [data-testid="card-image-pane"] {
+  background:
+    radial-gradient(
+      circle at 25% 20%,
+      color-mix(in oklab, var(--tide) 22%, transparent),
+      transparent 40%
+    ),
+    radial-gradient(
+      circle at 75% 55%,
+      color-mix(in oklab, #4fd1c5 18%, transparent),
+      transparent 45%
+    ),
+    radial-gradient(
+      circle at 40% 85%,
+      color-mix(in oklab, var(--tide) 16%, transparent),
+      transparent 45%
+    );
+}
+
+/* ------------------------------------------------------------------------------------------
+ * B — BLACK: the necropolis. Bone and ash by day, true night with nightshade violet after
+ * dark. No display face: heavy, tight Figtree titles, and the mood comes from the violet
+ * glow, a vignette closing in from the edges and smoke behind the card.
+ * ---------------------------------------------------------------------------------------- */
+html[data-app-theme="black"] {
+  --pip-glyph: "\e602";
+  --pip-fill: #aca29a;
+  --ichor: #6b3a80;
+  --radius: 0.3rem;
+
+  --background: #eceaea;
+  --foreground: #16121a;
+  --card: #f8f7f6;
+  --card-foreground: #16121a;
+  --popover: #f8f7f6;
+  --popover-foreground: #16121a;
+  --primary: #3d1f4a;
+  --primary-foreground: #f4eef6;
+  --secondary: #e0dce1;
+  --secondary-foreground: #16121a;
+  --muted: #e6e3e6;
+  --muted-foreground: #57505d;
+  --accent: #e4dee8;
+  --accent-foreground: #16121a;
+  --destructive: #a3172b;
+  --border: #d4cfd6;
+  --input: #c6c0c9;
+  --ring: #6b3a80;
+}
+html[data-app-theme="black"].dark {
+  --ichor: #b98ae0;
+  --background: #0b0a0d;
+  --foreground: #e7e1d6;
+  --card: #141217;
+  --card-foreground: #e7e1d6;
+  --popover: #18151b;
+  --popover-foreground: #e7e1d6;
+  --primary: #b98ae0;
+  --primary-foreground: #150a1d;
+  --secondary: #1c1920;
+  --secondary-foreground: #e7e1d6;
+  --muted: #1a171d;
+  --muted-foreground: #a39cab;
+  --accent: #221c28;
+  --accent-foreground: #f1ebe2;
+  --destructive: #ff7a8a;
+  --border: #27222c;
+  --input: #332d39;
+  --ring: #b98ae0;
+}
+html[data-app-theme="black"] body {
+  background-image: radial-gradient(
+    ellipse 85% 75% at 50% 40%,
+    transparent 55%,
+    color-mix(in oklab, #1a0f1f 14%, transparent)
+  );
+  background-attachment: fixed;
+}
+html[data-app-theme="black"].dark body {
+  background-image: radial-gradient(
+    ellipse 85% 75% at 50% 40%,
+    transparent 50%,
+    color-mix(in oklab, black 70%, transparent)
+  );
+}
+html[data-app-theme="black"] :is(h1, h2, h3, [data-theme-slot="wordmark"]) {
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+html[data-app-theme="black"] [data-theme-slot="wordmark"] {
+  font-size: 1.6rem;
+}
+html[data-app-theme="black"] [data-theme-slot="appbar"] {
+  background: transparent;
+  border-bottom-color: color-mix(in oklab, var(--ichor) 45%, var(--border));
+  box-shadow: 0 1px 22px -6px color-mix(in oklab, var(--ichor) 70%, transparent);
+}
+html[data-app-theme="black"] nav[aria-label="Primary"] a[aria-current="page"] {
+  border-color: color-mix(in oklab, var(--ichor) 70%, transparent);
+  box-shadow: 0 0 16px -4px color-mix(in oklab, var(--ichor) 80%, transparent);
+}
+html[data-app-theme="black"] [data-testid="card-image-pane"] {
+  background:
+    radial-gradient(
+      ellipse 70% 40% at 50% 100%,
+      color-mix(in oklab, var(--ichor) 30%, transparent),
+      transparent 75%
+    ),
+    radial-gradient(
+      ellipse 50% 30% at 30% 90%,
+      color-mix(in oklab, var(--ichor) 16%, transparent),
+      transparent 70%
+    );
+}
+
+/* ------------------------------------------------------------------------------------------
+ * R — RED: the forge. Ember-washed white and hot red by day, charcoal and lava by night.
+ * Wide, heavy italic titles; a heat line under the app bar; firelight under the card.
+ * ---------------------------------------------------------------------------------------- */
+html[data-app-theme="red"] {
+  --pip-glyph: "\e603";
+  --pip-fill: #db8664;
+  --heat: linear-gradient(90deg, #8f1408, #d9310f 35%, #f47a1f 70%, #ffc23d);
+  --ember: #e25a1c;
+  --radius: 0.4rem;
+
+  --background: #fdf3ee;
+  --foreground: #2b0f08;
+  --card: #ffffff;
+  --card-foreground: #2b0f08;
+  --popover: #ffffff;
+  --popover-foreground: #2b0f08;
+  --primary: #b8270f;
+  --primary-foreground: #ffffff;
+  --secondary: #fbe1d4;
+  --secondary-foreground: #2b0f08;
+  --muted: #f8e9e1;
+  --muted-foreground: #6c4337;
+  --accent: #fbe5d9;
+  --accent-foreground: #2b0f08;
+  --destructive: #8a1538;
+  --border: #f0d0c2;
+  --input: #e6c0af;
+  --ring: #e25a1c;
+}
+html[data-app-theme="red"].dark {
+  --ember: #ff8a3d;
+  --background: #150b08;
+  --foreground: #fbe7dc;
+  --card: #1f110c;
+  --card-foreground: #fbe7dc;
+  --popover: #24140e;
+  --popover-foreground: #fbe7dc;
+  --primary: #ff6a3d;
+  --primary-foreground: #2a0a02;
+  --secondary: #2c1710;
+  --secondary-foreground: #fbe7dc;
+  --muted: #26140e;
+  --muted-foreground: #c69c8c;
+  --accent: #33190f;
+  --accent-foreground: #fff0e8;
+  --destructive: #ff7aa0;
+  --border: #3a2017;
+  --input: #4a2a1f;
+  --ring: #ff8a3d;
+}
+html[data-app-theme="red"] body {
+  background-image: radial-gradient(
+    ellipse 90% 50% at 50% 115%,
+    color-mix(in oklab, var(--ember) 13%, transparent),
+    transparent 70%
+  );
+  background-attachment: fixed;
+}
+html[data-app-theme="red"] :is(h1, h2, h3) {
+  font-weight: 800;
+  font-stretch: 118%;
+  letter-spacing: -0.01em;
+}
+html[data-app-theme="red"] [data-theme-slot="wordmark"] {
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: 135%;
+  font-size: 1.6rem;
+  letter-spacing: -0.02em;
+}
+html[data-app-theme="red"] [data-theme-slot="appbar"] {
+  position: relative;
+  border-bottom-color: transparent;
+}
+html[data-app-theme="red"] [data-theme-slot="appbar"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px 0;
+  height: 3px;
+  background: var(--heat);
+  box-shadow: 0 2px 14px color-mix(in oklab, var(--ember) 60%, transparent);
+}
+html[data-app-theme="red"] [data-slot="button"][data-variant="default"] {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in oklab, white 12%, transparent),
+    transparent 55%
+  );
+  box-shadow: inset 0 -2px 0 color-mix(in oklab, black 22%, transparent);
+}
+html[data-app-theme="red"] nav[aria-label="Primary"] a[aria-current="page"] {
+  box-shadow:
+    inset 0 -3px 0 var(--ember),
+    0 6px 14px -8px var(--ember);
+}
+html[data-app-theme="red"] [data-testid="card-image-pane"] {
+  background: radial-gradient(
+    ellipse 75% 50% at 50% 105%,
+    color-mix(in oklab, var(--ember) 34%, transparent),
+    transparent 75%
+  );
+}
+
+/* ------------------------------------------------------------------------------------------
+ * G — GREEN: the old forest. Leaf-light and moss by day, deep canopy by night with a
+ * spring-green glow. A soft, wonky serif, leaf-shaped selections, dappled light on the ground.
+ * ---------------------------------------------------------------------------------------- */
+html[data-app-theme="green"] {
+  --pip-glyph: "\e604";
+  --pip-fill: #93b483;
+  --leaf: #5b9a2f;
+  --radius: 0.85rem;
+
+  --background: #eef2e6;
+  --foreground: #1a2612;
+  --card: #fbfcf7;
+  --card-foreground: #1a2612;
+  --popover: #fbfcf7;
+  --popover-foreground: #1a2612;
+  --primary: #2d6a1f;
+  --primary-foreground: #f6fbf2;
+  --secondary: #e0e9d1;
+  --secondary-foreground: #1a2612;
+  --muted: #e6ecdb;
+  --muted-foreground: #4b5c3e;
+  --accent: #e3ecd4;
+  --accent-foreground: #1a2612;
+  --destructive: #b3261e;
+  --border: #d1dcc1;
+  --input: #c2cfae;
+  --ring: #5b9a2f;
+}
+html[data-app-theme="green"].dark {
+  --leaf: #93d16b;
+  --background: #0d160b;
+  --foreground: #e2ecd5;
+  --card: #142010;
+  --card-foreground: #e2ecd5;
+  --popover: #172513;
+  --popover-foreground: #e2ecd5;
+  --primary: #93d16b;
+  --primary-foreground: #0e1a07;
+  --secondary: #1a2a14;
+  --secondary-foreground: #e2ecd5;
+  --muted: #172512;
+  --muted-foreground: #a3b694;
+  --accent: #1e3018;
+  --accent-foreground: #eef6e4;
+  --destructive: #ff8a7a;
+  --border: #253820;
+  --input: #2f4628;
+  --ring: #93d16b;
+}
+/* Sunlight through leaves. */
+html[data-app-theme="green"] body {
+  background-image:
+    radial-gradient(
+      circle at 12% 18%,
+      color-mix(in oklab, #fff6c8 55%, transparent),
+      transparent 14%
+    ),
+    radial-gradient(
+      circle at 78% 10%,
+      color-mix(in oklab, #fff6c8 45%, transparent),
+      transparent 12%
+    ),
+    radial-gradient(
+      circle at 62% 70%,
+      color-mix(in oklab, #fff6c8 35%, transparent),
+      transparent 16%
+    ),
+    radial-gradient(
+      circle at 25% 88%,
+      color-mix(in oklab, #fff6c8 40%, transparent),
+      transparent 13%
+    );
+  background-attachment: fixed;
+}
+html[data-app-theme="green"].dark body {
+  background-image:
+    radial-gradient(
+      circle at 12% 18%,
+      color-mix(in oklab, var(--leaf) 10%, transparent),
+      transparent 16%
+    ),
+    radial-gradient(
+      circle at 78% 10%,
+      color-mix(in oklab, var(--leaf) 8%, transparent),
+      transparent 14%
+    ),
+    radial-gradient(
+      circle at 62% 70%,
+      color-mix(in oklab, var(--leaf) 7%, transparent),
+      transparent 18%
+    ),
+    radial-gradient(
+      circle at 25% 88%,
+      color-mix(in oklab, var(--leaf) 8%, transparent),
+      transparent 15%
+    );
+}
+html[data-app-theme="green"] :is(h1, h2, h3, [data-theme-slot="wordmark"]) {
+  font-weight: 650;
+  font-variation-settings:
+    "SOFT" 100,
+    "WONK" 1;
+}
+html[data-app-theme="green"] [data-theme-slot="wordmark"] {
+  font-size: 1.75rem;
+}
+html[data-app-theme="green"] [data-theme-slot="appbar"] {
+  background: transparent;
+  border-bottom: 2px solid color-mix(in oklab, var(--leaf) 45%, var(--border));
+}
+/* Leaf-shaped selections. */
+html[data-app-theme="green"] nav[aria-label="Primary"] a[aria-current="page"],
+html[data-app-theme="green"] [data-slot="tabs-trigger"][data-state="active"] {
+  border-radius: 999px 0.25rem 999px 0.25rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: transparent;
+}
+html[data-app-theme="green"] [data-testid="card-image-pane"] {
+  background: radial-gradient(
+    ellipse 70% 60% at 50% 45%,
+    color-mix(in oklab, var(--leaf) 22%, transparent),
+    transparent 72%
+  );
+}
+
+/* ------------------------------------------------------------------------------------------
+ * ARTIFACT — colourless: the clockwork workshop. Machined steel by day, gunmetal and hot
+ * copper by night. An engineered face, a brushed-metal app bar, riveted panels.
+ * ---------------------------------------------------------------------------------------- */
+html[data-app-theme="artifact"] {
+  --pip-glyph: "\e904";
+  --pip-fill: #cbc2bf;
+  --copper: #9a4f22;
+  --rivet: #9aa3ad;
+  --radius: 0.2rem;
+
+  --background: #e6e8ea;
+  --foreground: #1b1f24;
+  --card: #f5f6f7;
+  --card-foreground: #1b1f24;
+  --popover: #f5f6f7;
+  --popover-foreground: #1b1f24;
+  --primary: #39434e;
+  --primary-foreground: #f5f6f7;
+  --secondary: #dadde1;
+  --secondary-foreground: #1b1f24;
+  --muted: #dfe2e5;
+  --muted-foreground: #4f575f;
+  --accent: #dde1e5;
+  --accent-foreground: #1b1f24;
+  --destructive: #b3261e;
+  --border: #c6cbd1;
+  --input: #b8bec5;
+  --ring: #9a4f22;
+}
+html[data-app-theme="artifact"].dark {
+  --copper: #d08a5c;
+  --rivet: #4a525b;
+  --background: #111417;
+  --foreground: #d8dde2;
+  --card: #191d21;
+  --card-foreground: #d8dde2;
+  --popover: #1c2126;
+  --popover-foreground: #d8dde2;
+  --primary: #d08a5c;
+  --primary-foreground: #1d0f06;
+  --secondary: #20252a;
+  --secondary-foreground: #d8dde2;
+  --muted: #1c2125;
+  --muted-foreground: #98a1aa;
+  --accent: #242a30;
+  --accent-foreground: #eef1f4;
+  --destructive: #ff8a7a;
+  --border: #2c3238;
+  --input: #363d44;
+  --ring: #d08a5c;
+}
+html[data-app-theme="artifact"] body {
+  font-variant-numeric: tabular-nums;
+}
+html[data-app-theme="artifact"] :is(h1, h2, h3, [data-theme-slot="wordmark"]) {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+html[data-app-theme="artifact"] [data-theme-slot="wordmark"] {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 1.45rem;
+}
+/* Brushed metal with a bevelled edge. */
+html[data-app-theme="artifact"] [data-theme-slot="appbar"] {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      color-mix(in oklab, white 5%, transparent) 0 1px,
+      transparent 1px 3px
+    ),
+    linear-gradient(180deg, color-mix(in oklab, var(--card) 85%, white), var(--secondary));
+  border-bottom: 1px solid color-mix(in oklab, var(--border) 60%, black);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, white 55%, transparent);
+}
+html[data-app-theme="artifact"].dark [data-theme-slot="appbar"] {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      color-mix(in oklab, white 3%, transparent) 0 1px,
+      transparent 1px 3px
+    ),
+    linear-gradient(180deg, #1f2429, #15191c);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, white 8%, transparent);
+}
+/* Riveted plates. */
+html[data-app-theme="artifact"] :is([data-slot="resizable-panel-group"], [data-slot="card"]) {
+  background-color: var(--card);
+  background-image:
+    radial-gradient(circle, var(--rivet) 2.2px, transparent 2.8px),
+    radial-gradient(circle, var(--rivet) 2.2px, transparent 2.8px),
+    radial-gradient(circle, var(--rivet) 2.2px, transparent 2.8px),
+    radial-gradient(circle, var(--rivet) 2.2px, transparent 2.8px);
+  background-size: 14px 14px;
+  background-position:
+    3px 3px,
+    calc(100% - 3px) 3px,
+    3px calc(100% - 3px),
+    calc(100% - 3px) calc(100% - 3px);
+  background-repeat: no-repeat;
+  border: 1px solid var(--border);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 40%, transparent),
+    inset 0 -1px 0 color-mix(in oklab, black 10%, transparent);
+}
+html[data-app-theme="artifact"] nav[aria-label="Primary"] a[aria-current="page"] {
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow:
+    inset 0 -2px 0 var(--copper),
+    inset 0 1px 0 color-mix(in oklab, white 40%, transparent);
+}
+html[data-app-theme="artifact"] [data-testid="card-image-pane"] {
+  background: radial-gradient(
+    ellipse 65% 55% at 50% 45%,
+    color-mix(in oklab, var(--copper) 18%, transparent),
+    transparent 72%
+  );
+}

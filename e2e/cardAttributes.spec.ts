@@ -7,7 +7,7 @@ const fixtures = JSON.parse(readFileSync(join(__dirname, ".auth", "fixtures.json
 };
 
 /**
- * Finish/condition chosen in the search page's "applied on add" bar ride along on
+ * Finish/condition chosen in the search page's "Adding as" popover ride along on
  * the add and show up as badges on the collection row (grouped separately from
  * the plain copies).
  */
@@ -22,10 +22,14 @@ test("adding a foil, lightly played copy from search shows its badges in the col
     .first();
   await expect(row).toBeVisible({ timeout: 30_000 });
 
+  await page.getByTestId("search-add-meta-button").click();
   await page.getByRole("combobox", { name: "Finish" }).click();
   await page.getByRole("option", { name: "Foil", exact: true }).click();
   await page.getByRole("combobox", { name: "Condition" }).click();
   await page.getByRole("option", { name: /LP — Lightly Played/ }).click();
+
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("search-add-meta-button")).toContainText("Foil · LP");
 
   const created = page.waitForResponse(
     (r) => r.request().method() === "POST" && r.url().includes("/api/physical-cards")

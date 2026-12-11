@@ -3,7 +3,7 @@
 import { Fragment, ReactNode, useState } from "react";
 import { ChevronRight, Folder } from "lucide-react";
 import { FolderNode, FolderPath, buildFolderTree, folderKey } from "@/lib/folders";
-import clsx from "clsx";
+import { clsx } from "cn";
 
 interface FolderedEntityListProps<T extends { _id: string; folder?: FolderPath }> {
   entities: T[];

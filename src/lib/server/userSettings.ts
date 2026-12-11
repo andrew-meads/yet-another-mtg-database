@@ -1,9 +1,11 @@
 import { z } from "zod";
 import { Types } from "mongoose";
+import connectDB from "@/db/mongoose";
 import { UserSettingsModel, UserSettingsDoc } from "@/db/schema";
 import { open, seal } from "@/lib/server/secretBox";
 import {
   AiSettingsMasked,
+  AppearanceSettings,
   CARD_PREVIEW_MAX_DELAY,
   CARD_PREVIEW_MIN_DELAY,
   CardPreviewSettings,
@@ -14,6 +16,7 @@ import {
 } from "@/types/UserSettings";
 import { isSupportedCurrency } from "@/lib/pricing";
 import { PRICE_SOURCE_IDS } from "@/lib/priceSources";
+import { APP_THEME_IDS, AppTheme, DEFAULT_APP_THEME, normalizeAppTheme } from "@/lib/appThemes";
 
 /** Default OpenAI-compatible endpoint used when the user leaves the base URL blank. */
 export const DEFAULT_AI_BASE_URL = "https://api.openai.com/v1";
@@ -50,20 +53,21 @@ export const pricingSchema = z.strictObject({
     .optional()
 });
 
+export const appearanceSchema = z.strictObject({
+  theme: z.enum(APP_THEME_IDS)
+});
+
 /** Body of PATCH /api/settings — at least one section must be present. */
 export const settingsPatchSchema = z
   .strictObject({
     cardPreview: cardPreviewSchema.optional(),
     pinnedEntities: pinnedEntitiesSchema.optional(),
-    pricing: pricingSchema.optional()
+    pricing: pricingSchema.optional(),
+    appearance: appearanceSchema.optional()
   })
-  .refine(
-    (value) =>
-      value.cardPreview !== undefined ||
-      value.pinnedEntities !== undefined ||
-      value.pricing !== undefined,
-    { message: "Provide at least one settings section" }
-  );
+  .refine((value) => Object.values(value).some((section) => section !== undefined), {
+    message: "Provide at least one settings section"
+  });
 
 /**
  * Body of PUT /api/settings/ai. `apiKey` semantics: omitted = keep the stored
@@ -104,8 +108,28 @@ export function toClientSettings(doc: LeanUserSettings | null): UserSettingsPayl
     pinnedEntities: doc.pinnedEntities as PinnedEntityRef[] | undefined,
     openEntities: doc.openEntities as LegacyOpenEntityRef[] | undefined,
     pricing: doc.pricing as PricingSettings | undefined,
+    appearance: doc.appearance as AppearanceSettings | undefined,
     ai: maskAi(doc.ai)
   };
+}
+
+/**
+ * The user's colour theme, for the root layout to render on `<html>` so the first frame is
+ * already themed. Any failure reads as the default theme: a settings outage must not take
+ * pages down with it.
+ */
+export async function getUserAppTheme(userId: string): Promise<AppTheme> {
+  try {
+    await connectDB();
+    const doc = await UserSettingsModel.findOne(
+      { owner: new Types.ObjectId(userId) },
+      { "appearance.theme": 1 }
+    ).lean<{ appearance?: { theme?: string } }>();
+    return normalizeAppTheme(doc?.appearance?.theme);
+  } catch (error) {
+    console.error("Error reading the user's theme:", error);
+    return DEFAULT_APP_THEME;
+  }
 }
 
 export async function patchUserSettings(
@@ -122,6 +146,7 @@ export async function patchUserSettings(
     $unset.openEntities = "";
   }
   if (patch.pricing !== undefined) $set.pricing = patch.pricing;
+  if (patch.appearance !== undefined) $set.appearance = patch.appearance;
 
   return UserSettingsModel.findOneAndUpdate(
     { owner: new Types.ObjectId(userId) },

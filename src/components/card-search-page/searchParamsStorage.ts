@@ -2,12 +2,12 @@ import type { SearchControlsValues } from "./SearchControls";
 
 /**
  * The search page keeps its query, sort and paging in localStorage (by design:
- * see CLAUDE.md), shared by the desktop and mobile result contexts under this key.
+ * see CLAUDE.md) under this key.
  */
 export const SEARCH_PARAMS_STORAGE_KEY = "search-panel-params";
 
 /**
- * The desktop results page number and table scroll position are per-tab view state
+ * The results page number and table scroll position are per-tab view state
  * (sessionStorage): they survive navigating away and back, but a new tab starts at
  * page 1, top.
  */

@@ -3,24 +3,20 @@
 import SearchControls from "@/components/card-search-page/SearchControls";
 import CardsTable from "@/components/card-search-page/CardsTable";
 import SearchResults, { useSearchResults } from "@/components/card-search-page/SearchResults";
-import { useIsDesktop } from "@/hooks/useIsDesktop";
-import InfiniteScrollSearchResults, {
-  useInfiniteScrollSearchResults
-} from "@/components/card-search-page/InfiniteScrollSearchResults";
-import CardsInfiniteList from "@/components/card-search-page/mobile/CardsInfiniteList";
 import { SearchAddMetaProvider } from "@/context/SearchAddMetaContext";
-import SearchAddMetaInput from "@/components/card-search-page/SearchAddMetaInput";
+import { SearchAddMetaButton } from "@/components/card-search-page/SearchAddMetaInput";
 import { SEARCH_SCROLL_STORAGE_KEY } from "@/components/card-search-page/searchParamsStorage";
 
-function DesktopSearchPageContent() {
+function SearchPageContent() {
   const { cards, isLoading, error, searchParams, resultsKey, onSearchChange } = useSearchResults();
 
   return (
-    <div className="flex h-full flex-col gap-6">
-      <SearchControls onChange={onSearchChange} initial={searchParams} />
-      <SearchAddMetaInput />
-
-      <SearchResults.PaginationControls />
+    <div className="flex h-full flex-col gap-4">
+      <h1 className="sr-only">Card search</h1>
+      <SearchControls onChange={onSearchChange} initial={searchParams}>
+        <SearchAddMetaButton />
+        <SearchResults.PaginationControls />
+      </SearchControls>
 
       <div className="min-h-0 flex-1">
         <CardsTable
@@ -32,61 +28,16 @@ function DesktopSearchPageContent() {
           scrollResetKey={resultsKey}
         />
       </div>
-
-      <SearchResults.PaginationControls />
-    </div>
-  );
-}
-
-function MobileSearchPageContent() {
-  const {
-    cardPages,
-    isLoading,
-    error,
-    searchParams,
-    hasNextPage,
-    isFetchingNextPage,
-    fetchNextPage,
-    onSearchChange
-  } = useInfiniteScrollSearchResults();
-  return (
-    <div className="flex h-full flex-col gap-6">
-      <SearchControls onChange={onSearchChange} initial={searchParams} />
-      <SearchAddMetaInput />
-
-      <div className="min-h-0 flex-1">
-        <CardsInfiniteList
-          cardPages={cardPages}
-          isLoading={isLoading}
-          error={error}
-          hasNextPage={hasNextPage}
-          isFetchingNextPage={isFetchingNextPage}
-          fetchNextPage={fetchNextPage}
-          query={searchParams.q}
-        />
-      </div>
     </div>
   );
 }
 
 export default function SearchPage() {
-  const { isDesktop } = useIsDesktop();
-
-  if (isDesktop) {
-    return (
-      <SearchAddMetaProvider>
-        <SearchResults>
-          <DesktopSearchPageContent />
-        </SearchResults>
-      </SearchAddMetaProvider>
-    );
-  }
-
   return (
     <SearchAddMetaProvider>
-      <InfiniteScrollSearchResults>
-        <MobileSearchPageContent />
-      </InfiniteScrollSearchResults>
+      <SearchResults>
+        <SearchPageContent />
+      </SearchResults>
     </SearchAddMetaProvider>
   );
 }

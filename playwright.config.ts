@@ -23,7 +23,15 @@ export default defineConfig({
     storageState: "./e2e/.auth/storageState.json",
     trace: "on-first-retry"
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  // A full-HD viewport: the app is desktop-only, and at Desktop Chrome's default 1280px
+  // the app bar overflows some pinned collections/decks into "More", which most specs
+  // (dragging onto a pinned button) don't expect. appbarPins.spec.ts covers narrow widths.
+  projects: [
+    {
+      name: "chromium",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1920, height: 1080 } }
+    }
+  ],
   webServer: {
     command: `npm run dev -- -p ${PORT}`,
     url: `${BASE_URL}/login`,

@@ -130,7 +130,7 @@ export default function DeckSection({
           )}
         />
       )}
-      <div ref={previewRef} className="flex items-center gap-2">
+      <div ref={previewRef} className="flex flex-wrap items-center gap-2">
         {canReorder && (
           <button
             type="button"
@@ -151,6 +151,7 @@ export default function DeckSection({
             if (e.key === "Enter") (e.target as HTMLInputElement).blur();
           }}
           className="h-8 w-auto max-w-80 min-w-40 font-semibold"
+          aria-label="Section name"
         />
         <Select
           value={kind}
@@ -226,6 +227,7 @@ export default function DeckSection({
           className="size-8"
           disabled={!isEmpty}
           title={isEmpty ? "Delete section" : "Empty the section first"}
+          aria-label="Delete section"
           onClick={() => deleteSection.mutate({ deckId, sectionId: section._id })}
         >
           <Trash2 className="size-4" />

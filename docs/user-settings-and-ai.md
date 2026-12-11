@@ -9,16 +9,19 @@ plumbing, NL search, the deck-advisor chat, proposals/combos) are shipped.
 Per-user settings live server-side in the **`usersettings`** collection
 (`UserSettingsModel`, one doc per user, unique on `owner`) with optional sections:
 `cardPreview`, `pinnedEntities`, `pricing` (`{ currency, sources }` — see
-[pricing.md](pricing.md)), and `ai` (`{ baseUrl?, model?, apiKeySealed?, apiKeyHint? }`).
+[pricing.md](pricing.md)), `appearance` (`{ theme }`, the colour theme — see
+[client-state.md](client-state.md#colour-themes)), and `ai`
+(`{ baseUrl?, model?, apiKeySealed?, apiKeyHint? }`).
 A legacy `openEntities` section (pre-pinning-only) is still returned by `GET` so the client
 can migrate it, rejected by `PATCH`, and `$unset` by the first `pinnedEntities` write.
 Absent section = "never customized"; clients fall back to defaults. This is the app's only
 server-side user-preference store — everything else stays localStorage (panel layout,
-per-page search strings, selected card) as deliberate device-local UI state.
+per-page search strings, selected card, light/dark mode) as deliberate device-local UI state.
 
 - **Routes**: `GET /api/settings` (all sections, AI masked to
   `{ baseUrl, model, hasApiKey, apiKeyHint }` — the key never leaves the server),
-  `PATCH /api/settings` (zod-validated partial update of `cardPreview`/`pinnedEntities`/`pricing`),
+  `PATCH /api/settings` (zod-validated partial update of
+  `cardPreview`/`pinnedEntities`/`pricing`/`appearance`),
   `PUT /api/settings/ai` (key semantics: omitted = keep, `""` = clear, else replace —
   sealed via **`src/lib/server/secretBox.ts`**, AES-256-GCM when `SETTINGS_ENCRYPTION_KEY`
   is set, `plain.`-prefixed otherwise; the display hint is computed at write time so reads
@@ -33,8 +36,13 @@ per-page search strings, selected card) as deliberate device-local UI state.
   read the legacy `openEntities`), and reconciles pre-hydration edits (pinned entities use a
   union merge).
   Mutation hooks write the PATCH/PUT response straight into the `["user-settings"]` cache.
+- **Server-rendered theme**: the root layout reads the user's theme with
+  `getUserAppTheme(userId)` (connects itself, and degrades any failure or unknown id to the
+  default) so the first frame is already themed, and passes it to `SettingsProvider` as
+  `initialAppTheme` so the client starts from the same value.
 - **Settings UI**: the `/settings` page (see [routing.md](routing.md)) —
-  `PricingSettingsSection` and the card-preview controls live-save;
+  `ThemeSettingsSection` (the colour theme picker), `PricingSettingsSection` and the
+  card-preview controls live-save;
   `src/components/settings/AiSettingsSection.tsx` has an explicit Save + Test connection.
 
 ## AI provider (`src/lib/ai/provider.ts`)
@@ -159,8 +167,7 @@ Mirrors the SearchDocsPanel docked-panel pattern exactly. **`AiChatContext`**
 (`src/context/AiChatContext.tsx`, inside `SearchDocsProvider` in `Providers.tsx`) holds
 open state + the viewed-entity `chatContext`; opening either docked panel closes the
 other. **`AiChatPanel`** (`src/components/ai/AiChatPanel.tsx`) renders as a flex sibling
-in `MainWorkspace` (desktop `w-96 max-w-[90vw]` right dock, mobile `max-h-[50%]` top
-stack): `useChat` + `DefaultChatTransport` pointed at `/api/ai/chat` (agentId + context
+in `MainWorkspace` (a `w-96 max-w-[90vw]` right dock): `useChat` + `DefaultChatTransport` pointed at `/api/ai/chat` (agentId + context
 ride per-send via request `body`), message list with tool-activity chips
 (`toolPartLabel.ts` — pure, unit-tested), streaming indicator, stop button, "New chat",
 `AiNotConfigured` gate. Assistant text parts render as **Markdown** via `ChatMarkdown.tsx`

@@ -10,8 +10,15 @@ import { useCardLocations } from "@/hooks/react-query/useCardLocations";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { cn } from "@/lib/utils";
 import { SlimMtgCard } from "@/types/MtgCard";
+import { useDefaultLayout } from "react-resizable-panels";
 
-/** localStorage key (via react-resizable-panels' `autoSaveId`) for the image/details split. */
+/**
+ * react-resizable-panels v4 makes each panel's inner element `overflow: auto`; this content
+ * scrolls inside its own regions (as under v3), so the panel itself must not.
+ */
+const PANEL_STYLE = { overflow: "hidden" } as const;
+
+/** localStorage key (via react-resizable-panels' `useDefaultLayout`) for the image/details split. */
 export const CARD_PANEL_LAYOUT_KEY = "layout/card-panel";
 /** localStorage key remembering which details tab was last open. */
 export const CARD_PANEL_TAB_KEY = "layout/card-panel-tab";
@@ -22,12 +29,6 @@ const isTab = (v: unknown): v is CardDetailsTab => TABS.includes(v as CardDetail
 
 interface CardDetailsPanelProps {
   card: SlimMtgCard;
-  /**
-   * `split` — the desktop side column: a resizable vertical split with the image on
-   * top and the tabbed details filling the rest (the ratio is remembered).
-   * `stack` — the mobile page: image at natural size, then the tabs beneath.
-   */
-  layout: "split" | "stack";
   className?: string;
 }
 
@@ -37,38 +38,28 @@ interface CardDetailsPanelProps {
  * with their prices) and **Prices** (the printing's per-finish prices and the
  * selected copies' price). Tabs give each block the pane's full height instead
  * of squeezing three panes into a ~340px-wide column, and the last-used tab is
- * remembered per device. Shared by the desktop workspace and the mobile
- * `/selected-card` page so the two never drift apart.
+ * remembered per device. The image and the tabs sit in a resizable vertical split
+ * whose ratio is remembered.
  */
-export default function CardDetailsPanel({ card, layout, className }: CardDetailsPanelProps) {
-  if (layout === "stack") {
-    return (
-      <div className={cn("flex flex-col gap-4", className)}>
-        <div className="mx-auto aspect-5/7 w-full max-w-md">
-          <CardArtView
-            card={card}
-            variant="large"
-            flippable={true}
-            draggable={false}
-            width="100%"
-            height="100%"
-          />
-        </div>
-        <CardDetailsTabs card={card} fill={false} />
-      </div>
-    );
-  }
+export default function CardDetailsPanel({ card, className }: CardDetailsPanelProps) {
+  const { defaultLayout, onLayoutChanged } = useDefaultLayout({
+    id: CARD_PANEL_LAYOUT_KEY,
+    storage: typeof window === "undefined" ? undefined : window.localStorage
+  });
 
   return (
     <ResizablePanelGroup
-      direction="vertical"
-      autoSaveId={CARD_PANEL_LAYOUT_KEY}
+      orientation="vertical"
+      defaultLayout={defaultLayout}
+      onLayoutChanged={onLayoutChanged}
       className={className}
     >
       {/* Top: card image — collapsible so the details can take the whole column. */}
       <ResizablePanel
-        defaultSize={50}
-        minSize={20}
+        style={PANEL_STYLE}
+        id="image"
+        defaultSize="50%"
+        minSize="20%"
         collapsible
         className="overflow-hidden p-3"
         data-testid="card-image-pane"
@@ -89,34 +80,25 @@ export default function CardDetailsPanel({ card, layout, className }: CardDetail
       <ResizableHandle withHandle />
 
       {/* Bottom: the tabbed details, filling whatever height is left. */}
-      <ResizablePanel defaultSize={50} minSize={25}>
-        <CardDetailsTabs card={card} fill className="h-full" />
+      <ResizablePanel style={PANEL_STYLE} id="details" defaultSize="50%" minSize="25%">
+        <CardDetailsTabs card={card} className="h-full" />
       </ResizablePanel>
     </ResizablePanelGroup>
   );
 }
 
 /**
- * The Text / Copies / Prices tabs. `fill` makes each tab body its own scroller
- * inside a fixed-height host (the desktop pane); without it the content flows
- * at natural height (the mobile page's single scroller).
+ * The Text / Copies / Prices tabs. Each tab body is its own scroller inside the
+ * fixed-height host pane.
  */
-export function CardDetailsTabs({
-  card,
-  fill,
-  className
-}: {
-  card: SlimMtgCard;
-  fill: boolean;
-  className?: string;
-}) {
+export function CardDetailsTabs({ card, className }: { card: SlimMtgCard; className?: string }) {
   const [storedTab, setStoredTab] = useLocalStorage<CardDetailsTab>(CARD_PANEL_TAB_KEY, "text");
   const tab = isTab(storedTab) ? storedTab : "text";
   // Same query key as the Copies tab's own fetch, so the badge costs no extra request.
   const { data: locations, isLoading: locationsLoading } = useCardLocations(card.name);
   const copyCount = (locations?.locations ?? []).reduce((sum, l) => sum + l.cards.length, 0);
 
-  const content = cn("min-h-0 px-3 pb-3", fill && "overflow-y-auto");
+  const content = "min-h-0 overflow-y-auto px-3 pb-3";
 
   return (
     <Tabs
@@ -124,7 +106,7 @@ export function CardDetailsTabs({
       onValueChange={(v) => {
         if (isTab(v)) setStoredTab(v);
       }}
-      className={cn("flex flex-col gap-2", fill && "min-h-0", className)}
+      className={cn("flex min-h-0 flex-col gap-2", className)}
       data-testid="card-details-tabs"
     >
       <TabsList className="mx-3 mt-3 w-[calc(100%-1.5rem)] shrink-0">

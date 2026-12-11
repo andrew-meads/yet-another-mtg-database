@@ -13,13 +13,18 @@ import { ScanContextProvider } from "@/context/ScanContext";
 import { SettingsProvider } from "@/context/SettingsContext";
 import { SearchDocsProvider } from "@/context/SearchDocsContext";
 import { AiChatProvider } from "@/context/AiChatContext";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import type { AppTheme } from "@/lib/appThemes";
 
 export function Providers({
   children,
-  session
+  session,
+  appTheme
 }: {
   children: React.ReactNode;
   session: Session | null;
+  /** The colour theme the server rendered onto <html>. */
+  appTheme?: AppTheme;
 }) {
   return (
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
@@ -28,10 +33,13 @@ export function Providers({
           <ReactDndProvider>
             <OpenEntitiesProvider>
               <CardSelectionProvider>
-                <SettingsProvider>
+                <SettingsProvider initialAppTheme={appTheme}>
                   <SearchDocsProvider>
                     <AiChatProvider>
-                      <ScanContextProvider>{children}</ScanContextProvider>
+                      <ScanContextProvider>
+                        {/* One provider for every tooltip, so moving between them skips the delay. */}
+                        <TooltipProvider>{children}</TooltipProvider>
+                      </ScanContextProvider>
                     </AiChatProvider>
                   </SearchDocsProvider>
                 </SettingsProvider>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ModeToggle } from "./ui/ModeToggle";
 import { Button } from "@/components/ui/button";
-import OpenCollectionButtons, { OpenCollectionsList } from "./OpenCollectionButtons";
+import OpenCollectionButtons from "./OpenCollectionButtons";
 import { useSession, signOut } from "next-auth/react";
 import {
   DropdownMenu,
@@ -12,18 +12,23 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { LogIn, LogOut, Camera, Search, FolderOpen, Menu, Settings, Layers } from "lucide-react";
+import {
+  LogIn,
+  LogOut,
+  Camera,
+  Search,
+  FolderOpen,
+  Settings,
+  Layers,
+  type LucideIcon
+} from "lucide-react";
 import Image from "next/image";
-import { useState } from "react";
-import { useIsDesktop } from "@/hooks/useIsDesktop";
 
 export default function AppBar() {
   const pathname = usePathname();
   const router = useRouter();
   const { data: session, status } = useSession();
-  const { isDesktop, mounted } = useIsDesktop();
 
   const handleSignOut = async () => {
     await signOut({ callbackUrl: "/login" });
@@ -34,39 +39,38 @@ export default function AppBar() {
   };
 
   return (
-    <header className="bg-background border-b">
-      <div className="w-full p-2 sm:p-4 lg:px-8">
+    <header className="bg-background border-b" data-theme-slot="appbar">
+      <div className="w-full px-8 py-4">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-4">
-            <h1 className="text-foreground shrink-0 text-base font-bold sm:text-xl md:text-2xl">
-              <span className="hidden xl:inline">Yet another MTG Database</span>
-              <span className="xl:hidden">YAMTG DB</span>
-            </h1>
-            <nav aria-label="Primary" className="flex min-w-0 flex-1 items-center gap-1 sm:gap-2">
-              {status === "authenticated" && mounted && (
-                <>
-                  {isDesktop ? (
-                    <DesktopNav pathname={pathname} />
-                  ) : (
-                    <MobileNav pathname={pathname} />
-                  )}
-                </>
-              )}
+          <div className="flex min-w-0 flex-1 items-center gap-4">
+            {/* The site name, not a heading: each page has its own h1. */}
+            <Link
+              href="/search"
+              className="text-foreground flex shrink-0 items-center text-2xl font-bold"
+              data-theme-slot="wordmark"
+            >
+              <span className="hidden 2xl:inline">Yet another MTG Database</span>
+              <span className="2xl:hidden" title="Yet another MTG Database">
+                YAMTG DB
+              </span>
+            </Link>
+            <nav aria-label="Primary" className="flex min-w-0 flex-1 items-center gap-2">
+              {status === "authenticated" && <MainNav pathname={pathname} />}
             </nav>
           </div>
-          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {status === "authenticated" && session?.user ? (
               <Tooltip>
                 <DropdownMenu>
                   <TooltipTrigger asChild>
                     <DropdownMenuTrigger asChild>
-                      <button className="border-border hover:border-primary relative flex size-8 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 transition-colors sm:size-10">
+                      <button className="border-border hover:border-primary relative flex size-10 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 transition-colors">
                         {session.user.image ? (
                           <Image
                             src={session.user.image}
                             alt={session.user.name || "User"}
                             fill
-                            sizes="(max-width: 640px) 32px, 40px"
+                            sizes="40px"
                             className="object-cover"
                           />
                         ) : (
@@ -88,20 +92,20 @@ export default function AppBar() {
                   <p>{session.user.name || session.user.email}</p>
                 </TooltipContent>
               </Tooltip>
-            ) : (
+            ) : pathname === "/login" ? null : (
               <Button className="cursor-pointer" variant="outline" size="sm" onClick={handleSignIn}>
                 <LogIn className="mr-2 size-4" />
-                <span className="hidden sm:inline">Login</span>
+                Login
               </Button>
             )}
-            {status === "authenticated" && mounted && (
+            {status === "authenticated" && (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
                     asChild
                     variant={pathname === "/custom-sets" ? "default" : "outline"}
                     size="icon"
-                    className="size-8 sm:size-10"
+                    className="size-10"
                   >
                     <Link href="/custom-sets" aria-label="Custom sets">
                       <Layers className="size-4" />
@@ -111,14 +115,14 @@ export default function AppBar() {
                 <TooltipContent>Custom sets</TooltipContent>
               </Tooltip>
             )}
-            {status === "authenticated" && mounted && (
+            {status === "authenticated" && (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
                     asChild
                     variant={pathname === "/settings" ? "default" : "outline"}
                     size="icon"
-                    className="size-8 sm:size-10"
+                    className="size-10"
                   >
                     <Link href="/settings" aria-label="Settings">
                       <Settings className="size-4" />
@@ -137,31 +141,15 @@ export default function AppBar() {
 }
 
 /**
- * Desktop Navigation Component
- * Displays navigation links with text labels and open collection buttons
+ * Main navigation: the page links, then the pinned collection/deck buttons
  */
-function DesktopNav({ pathname }: { pathname: string }) {
+function MainNav({ pathname }: { pathname: string }) {
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2">
       <div className="flex shrink-0 items-center gap-2">
-        <Button asChild variant={pathname === "/search" ? "default" : "outline"} size="sm">
-          <Link href="/search">
-            <Search className="mr-2 size-4" />
-            Card Search
-          </Link>
-        </Button>
-        <Button asChild variant={pathname === "/scan" ? "default" : "outline"} size="sm">
-          <Link href="/scan">
-            <Camera className="mr-2 size-4" />
-            Scan
-          </Link>
-        </Button>
-        <Button asChild variant={pathname === "/my-cards" ? "default" : "outline"} size="sm">
-          <Link href="/my-cards">
-            <FolderOpen className="mr-2 size-4" />
-            My cards
-          </Link>
-        </Button>
+        {NAV_LINKS.map(({ href, label, Icon }) => (
+          <NavLink key={href} href={href} label={label} Icon={Icon} active={pathname === href} />
+        ))}
       </div>
 
       <OpenCollectionButtons />
@@ -169,84 +157,38 @@ function DesktopNav({ pathname }: { pathname: string }) {
   );
 }
 
+const NAV_LINKS = [
+  { href: "/search", label: "Card Search", Icon: Search },
+  { href: "/scan", label: "Scan", Icon: Camera },
+  { href: "/my-cards", label: "My cards", Icon: FolderOpen }
+] as const;
+
 /**
- * Mobile Navigation Component
- * Displays icon-only navigation buttons with tooltips and a drawer for collections and decks
+ * A page link in the app bar. Below `lg` the label is visually hidden (icon only, with a
+ * tooltip) so the pinned collections and decks keep some room on narrow windows.
  */
-function MobileNav({ pathname }: { pathname: string }) {
-  const [isCollectionsOpen, setIsCollectionsOpen] = useState(false);
-
+function NavLink({
+  href,
+  label,
+  Icon,
+  active
+}: {
+  href: string;
+  label: string;
+  Icon: LucideIcon;
+  active: boolean;
+}) {
   return (
-    <div className="flex items-center gap-1">
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            asChild
-            variant={pathname === "/search" ? "default" : "outline"}
-            size="icon"
-            className="size-9"
-          >
-            <Link href="/search">
-              <Search className="size-4" />
-            </Link>
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>Card Search</TooltipContent>
-      </Tooltip>
-
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            asChild
-            variant={pathname === "/scan" ? "default" : "outline"}
-            size="icon"
-            className="size-9"
-          >
-            <Link href="/scan">
-              <Camera className="size-4" />
-            </Link>
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>Scan</TooltipContent>
-      </Tooltip>
-
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            asChild
-            variant={pathname === "/my-cards" ? "default" : "outline"}
-            size="icon"
-            className="size-9"
-          >
-            <Link href="/my-cards">
-              <FolderOpen className="size-4" />
-            </Link>
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>My Cards</TooltipContent>
-      </Tooltip>
-
-      {/* Mobile collections menu */}
-      <Sheet open={isCollectionsOpen} onOpenChange={setIsCollectionsOpen}>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <SheetTrigger asChild>
-              <Button variant="outline" size="icon" className="size-9">
-                <Menu className="size-4" />
-              </Button>
-            </SheetTrigger>
-          </TooltipTrigger>
-          <TooltipContent>Collections &amp; decks</TooltipContent>
-        </Tooltip>
-        <SheetContent side="right">
-          <SheetHeader>
-            <SheetTitle>Collections &amp; decks</SheetTitle>
-          </SheetHeader>
-          <div className="mt-4 w-full">
-            <OpenCollectionsList />
-          </div>
-        </SheetContent>
-      </Sheet>
-    </div>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button asChild variant={active ? "default" : "outline"} size="sm">
+          <Link href={href} aria-current={active ? "page" : undefined}>
+            <Icon className="size-4" aria-hidden />
+            <span className="max-lg:sr-only">{label}</span>
+          </Link>
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent className="lg:hidden">{label}</TooltipContent>
+    </Tooltip>
   );
 }

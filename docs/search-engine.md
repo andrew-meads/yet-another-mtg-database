@@ -73,7 +73,7 @@ The panel is **not** a modal — it is a docked, non-modal side panel coordinate
 `Providers.tsx`): `CardSearchBar`'s `?` button toggles `open` and registers an "inserter"
 (so example chips **append**, space-separated, to that bar's query), while
 **`MainWorkspace`** renders the panel as an in-flow flex sibling so opening it **reflows**
-the workspace instead of overlaying it (right-docked on desktop, stacked on mobile). It
+the workspace instead of overlaying it (docked on the right). It
 closes only via the `?` button or its own X — never on outside-click. Both the Card Search
 page (`SearchControls` composes `CardSearchBar`) and the Collection page
 (`CollectionTable`) use `CardSearchBar`, so the help panel appears on both (only one bar is

@@ -1,7 +1,7 @@
 import { SlimMtgCard } from "@/types/MtgCard";
-import clsx from "clsx";
 import styles from "./CardTextView.module.css";
 import { Fragment } from "react/jsx-runtime";
+import { clsx } from "cn";
 
 /**
  * Interface representing a single face of a Magic: The Gathering card.
@@ -35,7 +35,7 @@ export function CardTextView({ card }: { card: SlimMtgCard }) {
     <div className="text-foreground flex flex-col gap-4 text-sm">
       {card.custom && (
         <p
-          className="bg-muted text-muted-foreground w-fit rounded-full px-2.5 py-0.5 text-xs"
+          className="bg-muted text-foreground/80 w-fit rounded-full px-2.5 py-0.5 text-xs"
           data-testid="custom-card-badge"
         >
           Custom card · {card.set_name}
@@ -65,7 +65,7 @@ function CardFace({ face }: { face: IFace }) {
     <div className="text-foreground">
       {/* Card Face Header - Name and Mana Cost */}
       <div className="flex items-center justify-between gap-4">
-        <h3 className="text-base font-bold">{face.name}</h3>
+        <h2 className="text-base font-bold">{face.name}</h2>
         {face.mana_cost && <ManaCost cost={face.mana_cost} />}
       </div>
 

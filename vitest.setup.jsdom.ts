@@ -26,6 +26,30 @@ vi.mock("next/navigation", () => ({
   notFound: vi.fn()
 }));
 
+// ---------------------------------------------------------------------------
+// TooltipProvider around every render, as `Providers` does in the app: shadcn's
+// `Tooltip` no longer brings its own provider, and Radix throws without one. A test's
+// own `wrapper` still applies, inside the provider.
+// ---------------------------------------------------------------------------
+vi.mock("@testing-library/react", async (importOriginal) => {
+  const rtl = await importOriginal<typeof import("@testing-library/react")>();
+  const { TooltipProvider } = await import("@/components/ui/tooltip");
+  type Wrapper = React.JSXElementConstructor<{ children: React.ReactNode }>;
+  const withTooltips = (Inner?: Wrapper) => {
+    function WithTooltips({ children }: { children: React.ReactNode }) {
+      return React.createElement(
+        TooltipProvider,
+        null,
+        Inner ? React.createElement(Inner, null, children) : children
+      );
+    }
+    return WithTooltips;
+  };
+  const render: typeof rtl.render = ((ui: React.ReactNode, options?: { wrapper?: Wrapper }) =>
+    rtl.render(ui, { ...options, wrapper: withTooltips(options?.wrapper) })) as typeof rtl.render;
+  return { ...rtl, render };
+});
+
 // next/image — render a plain <img> so jsdom can handle it.
 vi.mock("next/image", () => ({
   __esModule: true,

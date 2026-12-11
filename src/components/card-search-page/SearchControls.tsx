@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Field, FieldContent, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -39,6 +39,8 @@ export interface SearchControlsProps {
   onChange?: (values: SearchControlsValues) => void;
   className?: string;
   compact?: boolean;
+  /** Extra toolbar items, placed after the sort and page-size controls. */
+  children?: React.ReactNode;
 }
 
 const ORDER_FIELDS: { value: SortField; label: string }[] = [
@@ -58,7 +60,8 @@ export default function SearchControls({
   initial,
   onChange,
   className,
-  compact
+  compact,
+  children
 }: SearchControlsProps) {
   const [q, setQ] = useState(initial?.q ?? "");
   const [order, setOrder] = useState<SortField>(initial?.order ?? "name");
@@ -75,91 +78,83 @@ export default function SearchControls({
   }, [q, order, dir, pageLen, owned, onChange, useDefaultFilters]);
 
   return (
-    <div className={cn("w-full", className)}>
-      <form>
-        <FieldGroup className="flex flex-col gap-3">
-          {/* Search field - full width */}
-          <Field>
-            <FieldLabel htmlFor="search-q">Search</FieldLabel>
-            <FieldContent>
-              <CardSearchBar
-                initialQuery={initial?.q ?? ""}
-                onQueryChange={setQ}
-                compact={compact}
-                showOwned
-                owned={owned}
-                onOwnedChange={setOwned}
-                showDefaultFilters
-                useDefaultFilters={useDefaultFilters}
-                onDefaultFiltersChange={setUseDefaultFilters}
-              />
-            </FieldContent>
-          </Field>
+    <div className={cn("flex w-full flex-col gap-3", className)}>
+      <div>
+        <Label htmlFor="search-q" className="sr-only">
+          Search
+        </Label>
+        <CardSearchBar
+          initialQuery={initial?.q ?? ""}
+          onQueryChange={setQ}
+          compact={compact}
+          showOwned
+          owned={owned}
+          onOwnedChange={setOwned}
+          showDefaultFilters
+          useDefaultFilters={useDefaultFilters}
+          onDefaultFiltersChange={setUseDefaultFilters}
+        />
+      </div>
 
-          {/* Order, Direction, Page length - horizontal on all screens */}
-          <div className="grid grid-cols-3 gap-3">
-            <Field>
-              <FieldLabel>Order</FieldLabel>
-              <FieldContent>
-                <Select value={order} onValueChange={(v) => setOrder(v as SortField)}>
-                  <SelectTrigger size="sm" className="w-full">
-                    <SelectValue placeholder="Order" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      <SelectLabel>Order by</SelectLabel>
-                      {ORDER_FIELDS.map((opt) => (
-                        <SelectItem key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </FieldContent>
-            </Field>
+      {/* One toolbar row: sorting and page size on the left, the caller's extras
+          (add defaults, pagination) after them. */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="flex items-center gap-2">
+          <Label htmlFor="search-order" className="text-muted-foreground font-normal">
+            Sort by
+          </Label>
+          <Select value={order} onValueChange={(v) => setOrder(v as SortField)}>
+            <SelectTrigger id="search-order" size="sm" className="w-40">
+              <SelectValue placeholder="Order" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectLabel>Order by</SelectLabel>
+                {ORDER_FIELDS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+          <Select value={dir} onValueChange={(v) => setDir(v as "asc" | "desc")}>
+            <SelectTrigger id="search-dir" size="sm" className="w-28" aria-label="Direction">
+              <SelectValue placeholder="Direction" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="asc">
+                <ArrowDownAZ className="size-5" />
+                Asc
+              </SelectItem>
+              <SelectItem value="desc">
+                <ArrowUpAZ className="size-5" />
+                Desc
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
 
-            <Field>
-              <FieldLabel>Direction</FieldLabel>
-              <FieldContent>
-                <Select value={dir} onValueChange={(v) => setDir(v as "asc" | "desc")}>
-                  <SelectTrigger size="sm" className="w-full">
-                    <SelectValue placeholder="Direction" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="asc">
-                      <ArrowDownAZ className="size-5" />
-                      Asc
-                    </SelectItem>
-                    <SelectItem value="desc">
-                      <ArrowUpAZ className="size-5" />
-                      Desc
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </FieldContent>
-            </Field>
+        <div className="flex items-center gap-2">
+          <Label htmlFor="search-page-length" className="text-muted-foreground font-normal">
+            Per page
+          </Label>
+          <Select value={String(pageLen)} onValueChange={(v) => setPageLen(parseInt(v, 10))}>
+            <SelectTrigger id="search-page-length" size="sm" className="w-20">
+              <SelectValue placeholder="Page length" />
+            </SelectTrigger>
+            <SelectContent>
+              {PAGE_LENGTHS.map((len) => (
+                <SelectItem key={len} value={String(len)}>
+                  {len}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
 
-            <Field>
-              <FieldLabel>Page length</FieldLabel>
-              <FieldContent>
-                <Select value={String(pageLen)} onValueChange={(v) => setPageLen(parseInt(v, 10))}>
-                  <SelectTrigger size="sm" className="w-full">
-                    <SelectValue placeholder="Page length" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PAGE_LENGTHS.map((len) => (
-                      <SelectItem key={len} value={String(len)}>
-                        {len}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </FieldContent>
-            </Field>
-          </div>
-        </FieldGroup>
-      </form>
+        {children}
+      </div>
     </div>
   );
 }
