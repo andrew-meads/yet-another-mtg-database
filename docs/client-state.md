@@ -297,6 +297,32 @@ buttons carry an `aria-label`; form controls are labelled by `htmlFor`/`id` or `
 for set icons (`--rarity-*-fill` in `globals.css`) are darker than the dark-mode ones so they
 keep 3:1 contrast on white.
 
+### Colour themes
+
+Besides light/dark mode (next-themes, device-local, the app bar's toggle), the user picks a
+**colour theme** on the settings page, synced to their account (`appearance.theme`). The
+registry is `src/lib/appThemes.ts`: `default` (plain shadcn neutral, the default) plus the
+**mana family**, one theme per colour of Magic and colourless artifacts (`white`, `blue`,
+`black`, `red`, `green`, `artifact`). Each has both a light and a dark mode.
+
+- **Applying**: a theme is `<html data-app-theme="…">`; the default is the absence of the
+  attribute and has no CSS. The root layout server-renders the attribute (no flash), and
+  `SettingsContext` keeps it in step after a change (`applyAppTheme`). An unknown or removed
+  id reads as the default (`normalizeAppTheme`), so old documents never break a page.
+- **Styling**: everything lives in `src/app/themes.css`: per theme, the shadcn tokens for
+  light and `.dark`, a display face (Figtree is the shared body face), and a signature in a
+  fixed set of places: the app bar (`data-theme-slot="appbar"` on `AppBar`'s header), the
+  wordmark (`data-theme-slot="wordmark"`, which also gets the theme's mana-symbol pip), the
+  primary nav's active item, the selected card's image pane (`data-testid="card-image-pane"`)
+  and the page ground. Keep those hooks stable when editing `AppBar` or the card panel.
+- **Fonts**: `src/app/themeFonts.ts` loads every theme font with `preload: false` and puts
+  their CSS variables on `<html>`; a browser downloads a font only once a rule using it
+  applies, so the default theme loads none of them and a theme fetches only its own.
+- **Adding a theme**: an id in `APP_THEME_IDS` and an `APP_THEMES` entry (the picker's
+  name, description, swatch colours and mana symbol), its blocks in `themes.css` (a
+  unit test checks both modes exist and the pip colour matches), any new font in
+  `themeFonts.ts`, and it joins `e2e/themes.spec.ts`'s axe sweep automatically.
+
 Regenerating components (`npx shadcn add <name> --overwrite`, then Prettier) overwrites three
 deliberate local changes, each marked "Local change to the shadcn component" in its file:
 `ui/slider.tsx` (labels on the thumbs, `thumbProps`), `ui/table.tsx` (`stickyHeader`,

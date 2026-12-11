@@ -14,6 +14,7 @@ import {
 } from "@/context/SettingsContext";
 import AiSettingsSection from "@/components/settings/AiSettingsSection";
 import PricingSettingsSection from "@/components/settings/PricingSettingsSection";
+import ThemeSettingsSection from "@/components/settings/ThemeSettingsSection";
 
 const SIZE_OPTIONS: CardPreviewSize[] = ["small", "normal", "large"];
 const SIZE_LABELS: Record<CardPreviewSize, string> = {
@@ -34,6 +35,8 @@ export default function SettingsPage() {
           Preferences are synced to your account and apply immediately.
         </p>
       </div>
+
+      <ThemeSettingsSection />
 
       <Card>
         <CardHeader>

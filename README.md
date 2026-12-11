@@ -166,6 +166,11 @@ Built with Next.js 16 (App Router + API routes) and MongoDB.
   in for it, so switching cards never leaves the previous card's picture on screen, and
   the Copies tab keeps a placeholder pill where its count goes until the copies have
   loaded.
+- **Colour themes** — besides light and dark mode, pick a theme on the Settings page: the
+  plain default, or one of the mana family, a theme for each colour of Magic (White,
+  Blue, Black, Red, Green) and one for colourless artifacts, each with its own palette,
+  lettering and finishing touches in both light and dark mode. Your choice syncs to your
+  account.
 - **Hover card preview** — hovering a row in search results or a collection shows a card
   image preview, configurable on the **Settings page** (`/settings`, gear icon in the app
   bar): toggle it on/off, pick a size (small/normal/large), and set the show delay

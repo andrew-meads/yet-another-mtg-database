@@ -46,6 +46,16 @@ export interface PricingSettings {
 
 export const DEFAULT_PRICING_SETTINGS: PricingSettings = { currency: "USD" };
 
+import type { AppTheme } from "@/lib/appThemes";
+
+/** User-configurable look of the app (light/dark mode stays per-device, in next-themes). */
+export interface AppearanceSettings {
+  /** The colour theme. Unknown ids read as the default theme. */
+  theme: AppTheme;
+}
+
+export const DEFAULT_APPEARANCE_SETTINGS: AppearanceSettings = { theme: "default" };
+
 /** A reference to a collection or deck the user has pinned to the app bar. */
 export interface PinnedEntityRef {
   id: string;
@@ -79,6 +89,7 @@ export interface UserSettingsPayload {
   /** @deprecated Legacy section, only read to migrate into `pinnedEntities`. */
   openEntities?: LegacyOpenEntityRef[];
   pricing?: PricingSettings;
+  appearance?: AppearanceSettings;
   ai?: AiSettingsMasked;
 }
 

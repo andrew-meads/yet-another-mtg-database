@@ -39,12 +39,16 @@ export default function AppBar() {
   };
 
   return (
-    <header className="bg-background border-b">
+    <header className="bg-background border-b" data-theme-slot="appbar">
       <div className="w-full px-8 py-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 flex-1 items-center gap-4">
             {/* The site name, not a heading: each page has its own h1. */}
-            <Link href="/search" className="text-foreground shrink-0 text-2xl font-bold">
+            <Link
+              href="/search"
+              className="text-foreground flex shrink-0 items-center text-2xl font-bold"
+              data-theme-slot="wordmark"
+            >
               <span className="hidden 2xl:inline">Yet another MTG Database</span>
               <span className="2xl:hidden" title="Yet another MTG Database">
                 YAMTG DB
