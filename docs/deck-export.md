@@ -54,7 +54,9 @@ reconciling loader shared with `GET /api/decks/[id]?details=true`) and joined vi
   timeout and small concurrency, never throwing; `renderDeckExport` dispatches by format.
 - `src/lib/server/deckExportPdf.ts` — `renderDeckPdf` via **pdf-lib**, A4, hand-rolled
   wrap/page-break layout; without images one text line per row, with images two cards per
-  row, each cell a 60pt-wide Scryfall `normal` image (grey "no image" box when missing)
+  row, each cell a 60pt-wide Scryfall `normal` image (grey "no image" box when missing),
+  clipped to rounded card corners (`pushCardClip`: a Bézier rounded-rect clip path using the
+  shared `src/lib/cardCorners.ts` radius, inside a saved/restored graphics state),
   with a bold `Nx Name` headline beside it plus a printing line when `byPrinting` and an
   ownership line when `ownership` (row height = tallest cell); text is sanitized to
   WinAnsi so the standard fonts never throw.

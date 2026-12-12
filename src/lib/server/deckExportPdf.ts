@@ -1,4 +1,20 @@
-import { PDFDocument, PDFFont, PDFImage, PDFPage, StandardFonts, rgb } from "pdf-lib";
+import {
+  PDFDocument,
+  PDFFont,
+  PDFImage,
+  PDFPage,
+  StandardFonts,
+  appendBezierCurve,
+  clip,
+  closePath,
+  endPath,
+  lineTo,
+  moveTo,
+  popGraphicsState,
+  pushGraphicsState,
+  rgb
+} from "pdf-lib";
+import { CARD_CORNER_RADIUS_X, CARD_CORNER_RADIUS_Y } from "@/lib/cardCorners";
 import {
   DeckExportModel,
   DeckExportRow,
@@ -183,6 +199,38 @@ function measureImageCell(
   return { row, image, headlineLines, detailLines, height: Math.max(IMAGE_HEIGHT, textHeight) };
 }
 
+/** Magic number for approximating a quarter ellipse with one cubic Bézier curve. */
+const KAPPA = 0.5523;
+
+/**
+ * Saves the graphics state and clips everything drawn until the matching
+ * `popGraphicsState` to a card-shaped rounded rectangle with its bottom-left at (x, y),
+ * so the white/black corners of a Scryfall scan don't show.
+ */
+function pushCardClip(page: PDFPage, x: number, y: number, width: number, height: number) {
+  const rx = width * CARD_CORNER_RADIUS_X;
+  const ry = height * CARD_CORNER_RADIUS_Y;
+  const kx = rx * KAPPA;
+  const ky = ry * KAPPA;
+  const right = x + width;
+  const top = y + height;
+  page.pushOperators(
+    pushGraphicsState(),
+    moveTo(x + rx, y),
+    lineTo(right - rx, y),
+    appendBezierCurve(right - rx + kx, y, right, y + ry - ky, right, y + ry),
+    lineTo(right, top - ry),
+    appendBezierCurve(right, top - ry + ky, right - rx + kx, top, right - rx, top),
+    lineTo(x + rx, top),
+    appendBezierCurve(x + rx - kx, top, x, top - ry + ky, x, top - ry),
+    lineTo(x, y + ry),
+    appendBezierCurve(x, y + ry - ky, x + rx - kx, y, x + rx, y),
+    closePath(),
+    clip(),
+    endPath()
+  );
+}
+
 /**
  * Draws one measured cell with its top-left corner at (x, top): the image (or a
  * placeholder box) on the left and the headline plus detail lines beside it.
@@ -195,6 +243,8 @@ function drawImageCell(
   textColor = BLACK
 ) {
   const imageY = top - IMAGE_HEIGHT;
+  // Clip the image (or placeholder) to a card's rounded corners; restored below.
+  pushCardClip(w.page, x, imageY, IMAGE_WIDTH, IMAGE_HEIGHT);
   if (cell.image) {
     w.page.drawImage(cell.image, { x, y: imageY, width: IMAGE_WIDTH, height: IMAGE_HEIGHT });
   } else {
@@ -217,6 +267,7 @@ function drawImageCell(
       color: GRAY
     });
   }
+  w.page.pushOperators(popGraphicsState());
 
   const textX = x + IMAGE_WIDTH + IMAGE_TEXT_GAP;
   let y = top;

@@ -6,6 +6,7 @@ import Image from "next/image";
 import { ImageIcon } from "lucide-react";
 import { useNewCardDragSource } from "@/hooks/drag-drop/useNewCardDragSource";
 import { clsx } from "cn";
+import { CARD_BORDER_RADIUS, CARD_CORNER_RADIUS_X, CARD_CORNER_RADIUS_Y } from "@/lib/cardCorners";
 
 /**
  * Available image size variants from Scryfall API
@@ -214,7 +215,9 @@ function CardImage({
 }: CardImageProps) {
   // Determine style based on props
   const style: React.CSSProperties = {
-    aspectRatio: `${width} / ${height}`
+    aspectRatio: `${width} / ${height}`,
+    // A size container, so the card-shaped inner box below can measure it.
+    containerType: "size"
   };
 
   if (containerWidth) style.width = "100%";
@@ -229,49 +232,66 @@ function CardImage({
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const loaded = imageUri !== undefined && loadedSrc === imageUri;
   const failed = imageUri !== undefined && failedSrc === imageUri;
+  const unavailable = !imageUri || failed;
 
-  // Render a container that allows the image to scale down to fit its parent height
-  if (!imageUri || failed) {
-    return (
-      <div
-        className="bg-muted text-foreground/70 flex items-center justify-center rounded-[4.75%/3.5%] border p-4 text-center text-sm"
-        style={style}
-        data-testid="card-image-unavailable"
-      >
-        No image available{alt !== "" && ` for ${alt}`}
-      </div>
-    );
-  }
+  // The outer box fills whatever its caller gives it, which isn't always card-shaped
+  // (the details pane hands it the whole pane). The inner box is the largest card-shaped
+  // rectangle that fits, centred, so the rounded corners clip the card itself rather
+  // than a letterboxed area around it. `cq` units measure the outer box (a size
+  // container); in the common case where the outer box already has the card's aspect
+  // ratio, the inner box simply fills it.
+  const cardBox: React.CSSProperties = {
+    width: `min(100cqw, 100cqh * ${width} / ${height})`,
+    height: `min(100cqh, 100cqw * ${height} / ${width})`,
+    borderRadius: CARD_BORDER_RADIUS
+  };
 
-  // Use Next/Image with fill, contained within a box sized by height + aspect-ratio.
-  // The image is keyed by its URI so a new card never keeps showing the previous
-  // card's bitmap while its own is still downloading; the placeholder sits beneath
-  // it until `onLoad` fires (next/image also fires it for already-cached images).
+  // The image is keyed by its URI so a new card never keeps showing the previous card's
+  // bitmap while its own is still downloading; the placeholder sits beneath it until
+  // `onLoad` fires (next/image also fires it for already-cached images).
   return (
     <div
       className="relative"
       style={style}
-      data-testid="card-image"
-      data-loaded={loaded ? "true" : "false"}
+      data-testid={unavailable ? undefined : "card-image"}
+      data-loaded={unavailable ? undefined : loaded ? "true" : "false"}
     >
-      {!loaded && <CardImagePlaceholder width={width} height={height} />}
-      <Image
-        key={imageUri}
-        src={imageUri}
-        alt={alt}
-        fill
+      <div
         className={clsx(
-          "object-contain transition-opacity duration-200",
-          loaded ? "opacity-100" : "opacity-0"
+          "absolute inset-0 m-auto overflow-hidden",
+          unavailable &&
+            "bg-muted text-foreground/70 flex items-center justify-center border p-4 text-center text-sm"
         )}
-        sizes="(max-width: 640px) 40vw, (max-width: 1024px) 25vw, 286px"
-        // Same-origin images (custom-set cards, /api/custom-images/…) sit behind the
-        // auth proxy, which the Next optimizer can't pass, so they load directly.
-        unoptimized={imageUri.startsWith("/")}
-        priority={priority}
-        onLoad={() => setLoadedSrc(imageUri)}
-        onError={() => setFailedSrc(imageUri)}
-      />
+        style={cardBox}
+        data-testid={unavailable ? "card-image-unavailable" : undefined}
+      >
+        {unavailable ? (
+          <>No image available{alt !== "" && ` for ${alt}`}</>
+        ) : (
+          <>
+            {!loaded && <CardImagePlaceholder width={width} height={height} />}
+            <Image
+              key={imageUri}
+              src={imageUri}
+              alt={alt}
+              fill
+              // `cover`, not `contain`: the box already has the image's aspect ratio, and
+              // a custom-set image that's slightly off still fills out to the corners.
+              className={clsx(
+                "object-cover transition-opacity duration-200",
+                loaded ? "opacity-100" : "opacity-0"
+              )}
+              sizes="(max-width: 640px) 40vw, (max-width: 1024px) 25vw, 286px"
+              // Same-origin images (custom-set cards, /api/custom-images/…) sit behind the
+              // auth proxy, which the Next optimizer can't pass, so they load directly.
+              unoptimized={imageUri.startsWith("/")}
+              priority={priority}
+              onLoad={() => setLoadedSrc(imageUri)}
+              onError={() => setFailedSrc(imageUri)}
+            />
+          </>
+        )}
+      </div>
     </div>
   );
 }
@@ -294,8 +314,8 @@ export function CardImagePlaceholder({
   height: number;
   className?: string;
 }) {
-  // Real MTG cards have ~2.5mm corners on a 63mm-wide card (~4% of the width).
-  const corner = width * 0.04;
+  const cornerX = width * CARD_CORNER_RADIUS_X;
+  const cornerY = height * CARD_CORNER_RADIUS_Y;
   const inset = width * 0.05;
   const iconSize = width * 0.22;
   return (
@@ -309,13 +329,14 @@ export function CardImagePlaceholder({
       data-testid="card-image-placeholder"
       aria-hidden="true"
     >
-      <rect width={width} height={height} rx={corner} className="fill-muted" />
+      <rect width={width} height={height} rx={cornerX} ry={cornerY} className="fill-muted" />
       <rect
         x={inset}
         y={inset}
         width={width - inset * 2}
         height={height - inset * 2}
-        rx={corner * 0.6}
+        rx={cornerX * 0.6}
+        ry={cornerY * 0.6}
         className="stroke-muted-foreground/20 fill-none"
         strokeWidth={width * 0.006}
       />

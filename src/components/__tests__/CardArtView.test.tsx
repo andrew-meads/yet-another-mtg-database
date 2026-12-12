@@ -125,3 +125,20 @@ describe("SimpleCardArtView image loading", () => {
     expect(screen.getByTestId("card-image-placeholder")).toBeInTheDocument();
   });
 });
+
+describe("CardArtView rounded corners", () => {
+  // Scryfall scans fill the area outside a card's rounded corners with white or black,
+  // so the image is clipped to a card's corner radius (63x88 mm card, ~3 mm corners).
+  it("clips a card image to rounded card corners", () => {
+    render(<CardArtView card={bolt} variant="large" width="100%" height="100%" />);
+    const box = screen.getByRole("img", { name: "Card bolt" }).parentElement!;
+    expect(box.style.borderRadius).toBe("4.75% / 3.5%");
+    expect(box).toHaveClass("overflow-hidden");
+  });
+
+  it("gives the 'no image' box the same corners", () => {
+    const noArt = { id: "x", name: "Blank" } as unknown as SlimMtgCard;
+    render(<CardArtView card={noArt} variant="large" width="100%" height="100%" />);
+    expect(screen.getByTestId("card-image-unavailable").style.borderRadius).toBe("4.75% / 3.5%");
+  });
+});

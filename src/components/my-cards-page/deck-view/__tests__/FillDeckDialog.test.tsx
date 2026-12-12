@@ -163,7 +163,12 @@ describe("FillDeckDialog", () => {
     // Both faces are rendered (stacked); the front starts visible.
     const front = screen.getByRole("img", { name: "Delver of Secrets" });
     const back = screen.getByRole("img", { name: "Insectile Aberration" });
-    const faceWrapper = (img: HTMLElement) => img.parentElement!.parentElement!;
+    // The face wrapper is the image's nearest ancestor carrying the fade opacity.
+    const faceWrapper = (img: HTMLElement) => {
+      let el = img.parentElement!;
+      while (!el.style.opacity) el = el.parentElement!;
+      return el;
+    };
     expect(faceWrapper(front)).toHaveStyle({ opacity: "1" });
     expect(faceWrapper(back)).toHaveStyle({ opacity: "0" });
 

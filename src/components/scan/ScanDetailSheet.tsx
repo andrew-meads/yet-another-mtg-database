@@ -251,7 +251,7 @@ export default function ScanDetailSheet({
                       : "hover:border-muted-foreground/40 border-transparent"
                   )}
                 >
-                  <div className="bg-muted relative">
+                  <div className="relative">
                     <SimpleCardArtView card={match} variant="normal" width="100%" height="auto" />
                     {selected && (
                       <div className="bg-primary text-primary-foreground absolute top-1 right-1 rounded-full p-0.5">

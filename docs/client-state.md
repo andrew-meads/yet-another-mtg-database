@@ -174,11 +174,24 @@ Fill dialog) goes through the internal `CardImage`, which keys the `next/image` 
 (so a newly selected card never keeps showing the previous card's bitmap) and shows the
 pulsing **`CardImagePlaceholder`** (`data-testid="card-image-placeholder"`) beneath a
 transparent image until `onLoad` fires — an SVG drawn in the variant's natural aspect ratio
-with `preserveAspectRatio="xMidYMid meet"`, so it letterboxes exactly like the image's
-`object-contain` and is always the card-shaped area the image will occupy (`data-loaded`
-on the `card-image` wrapper; loaded/failed state is tracked per URI so a card change resets
-it without an effect; `onError` falls back to the "No image available" box,
-`data-testid="card-image-unavailable"`).
+with `preserveAspectRatio="xMidYMid meet"`, so it is always the card-shaped area the image
+will occupy (`data-loaded` on the `card-image` wrapper; loaded/failed state is tracked per
+URI so a card change resets it without an effect; `onError` falls back to the "No image
+available" box, `data-testid="card-image-unavailable"`).
+
+**Rounded card corners:** Scryfall scans are full rectangles with white or black outside a
+real card's rounded corners, so `CardImage` clips every card image (and the "No image" box
+and placeholder) to the card's corner radius from `src/lib/cardCorners.ts` — `4.75% / 3.5%`
+(a 63×88 mm card's ~3 mm corners, the values Scryfall's own site uses), an elliptical
+percentage radius that scales with the image. A percentage radius only matches the card
+when the clipped box has the card's aspect ratio, and the outer `card-image` box doesn't
+always (the selected-card pane hands it the whole pane). So the outer box is a size
+container (`container-type: size`) and an absolutely positioned inner box, sized
+`min(100cqw, 100cqh × w/h)` × `min(100cqh, 100cqw × h/w)` and centred with `m-auto`, is the
+largest card-shaped rectangle that fits; it carries the radius and `overflow-hidden`, and the
+image fills it with `object-cover`. Callers should not put a `bg-*` backdrop directly behind
+a card image, or it shows through the transparent corners. The PDF deck export clips its
+images the same way (see [deck-export.md](deck-export.md)).
 
 Tests: jsdom `src/components/__tests__/CardArtView.test.tsx`,
 `src/components/card-details/__tests__/CardDetailsPanel.test.tsx`,

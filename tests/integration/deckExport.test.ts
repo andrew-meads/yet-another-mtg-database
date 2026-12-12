@@ -46,12 +46,9 @@ async function bodyBytes(res: Response) {
   return new Uint8Array(await res.arrayBuffer());
 }
 
-/**
- * The text drawn in a pdf-lib PDF, one entry per `Tj` (pdf-lib writes each
- * line as a hex string into a Flate-compressed content stream), in drawing order.
- */
-function pdfTextLines(pdf: PDFDocument): string[] {
-  const lines: string[] = [];
+/** Every content stream in a pdf-lib PDF, decompressed, as latin1 text. */
+function pdfContentStreams(pdf: PDFDocument): string[] {
+  const streams: string[] = [];
   for (const [, obj] of pdf.context.enumerateIndirectObjects()) {
     if (!(obj instanceof PDFRawStream)) continue;
     let content = Buffer.from(obj.contents);
@@ -60,11 +57,29 @@ function pdfTextLines(pdf: PDFDocument): string[] {
     } catch {
       // Not compressed.
     }
-    for (const m of content.toString("latin1").matchAll(/<([0-9A-Fa-f]*)>\s*Tj/g)) {
-      lines.push(Buffer.from(m[1], "hex").toString("latin1"));
-    }
+    streams.push(content.toString("latin1"));
   }
-  return lines;
+  return streams;
+}
+
+/**
+ * The text drawn in a pdf-lib PDF, one entry per `Tj` (pdf-lib writes each
+ * line as a hex string into a Flate-compressed content stream), in drawing order.
+ */
+function pdfTextLines(pdf: PDFDocument): string[] {
+  return pdfContentStreams(pdf).flatMap((content) =>
+    [...content.matchAll(/<([0-9A-Fa-f]*)>\s*Tj/g)].map((m) =>
+      Buffer.from(m[1], "hex").toString("latin1")
+    )
+  );
+}
+
+/** How many clipping paths (`W n`) a PDF's content streams set. */
+function pdfClipCount(pdf: PDFDocument): number {
+  return pdfContentStreams(pdf).reduce(
+    (n, content) => n + (content.match(/^W\s+n$/gm) ?? []).length,
+    0
+  );
 }
 
 beforeEach(async () => {
@@ -268,6 +283,10 @@ describe("GET /api/decks/[id]/export", () => {
       .filter((s) => s.includes("/Subtype /Image") && s.includes("/SMask"));
     expect(imageObjects).toHaveLength(2);
     expect(bytes.byteLength).toBeGreaterThan(plain.byteLength);
+    // Every drawn image (two main-deck rows + the sideboard row, which reuses a fetched
+    // image) is clipped to rounded card corners; the text-only PDF clips nothing.
+    expect(pdfClipCount(pdf)).toBe(3);
+    expect(pdfClipCount(await PDFDocument.load(plain))).toBe(0);
   });
 
   it("still renders the PDF when an image fetch fails", async () => {
@@ -276,6 +295,8 @@ describe("GET /api/decks/[id]/export", () => {
     expect(res.status).toBe(200);
     const pdf = await PDFDocument.load(await bodyBytes(res));
     expect(pdf.getPageCount()).toBe(1);
+    // The "no image" placeholders (one per row) get the same rounded corners.
+    expect(pdfClipCount(pdf)).toBe(3);
   });
 
   it("returns 400 for a missing or unknown format", async () => {
