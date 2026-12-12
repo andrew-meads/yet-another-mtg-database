@@ -83,7 +83,6 @@ export default function CardArtView({
   height: explicitHeight,
   priority = false
 }: CardArtViewProps) {
-  const [currentFaceIndex, setCurrentFaceIndex] = useState(0);
   const dimensions = IMAGE_DIMENSIONS[variant];
 
   // Check if card faces have their own images (e.g., MDFCs, transforming cards)
@@ -119,15 +118,6 @@ export default function CardArtView({
   const isMultiFaced = images.length > 1;
   const shouldBeFlippable = flippable && isMultiFaced;
 
-  const handleFlip = () => {
-    if (shouldBeFlippable) {
-      setCurrentFaceIndex((prev) => (prev + 1) % images.length);
-    }
-  };
-
-  // If flippable and multi-faced, render all faces stacked
-  const imagesToRender = shouldBeFlippable ? images : images;
-
   // Make image draggable if specified
   const { isDragging, dragRef } = useNewCardDragSource(card, draggable);
 
@@ -143,38 +133,13 @@ export default function CardArtView({
       <div
         ref={dragRef as unknown as React.LegacyRef<HTMLDivElement>}
         className={clsx(
-          "flex flex-col items-center justify-center gap-2",
+          "flex items-center justify-center",
           isDragging && "opacity-50",
           className // eslint-disable-line tailwindcss/no-custom-classname
         )}
         style={containerStyle}
       >
-        <div
-          onClick={handleFlip}
-          className="group relative flex size-full cursor-pointer items-center justify-center"
-        >
-          {images.map((image, index) => (
-            <div
-              key={index}
-              className="flex size-full items-center justify-center transition-opacity duration-800"
-              style={{
-                position: index === 0 ? "relative" : "absolute",
-                top: index === 0 ? "auto" : 0,
-                left: index === 0 ? "auto" : 0,
-                right: index === 0 ? "auto" : 0,
-                opacity: currentFaceIndex === index ? 1 : 0
-              }}
-            >
-              <CardImage {...image} />
-            </div>
-          ))}
-          <div
-            className="pointer-events-none absolute inset-y-0 flex items-center justify-center bg-gray-700/20 text-lg font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100"
-            style={{ left: 0, right: 0 }}
-          >
-            Click to flip
-          </div>
-        </div>
+        <FlippableCard faces={images} />
       </div>
     );
   }
@@ -189,7 +154,7 @@ export default function CardArtView({
       )}
       style={containerStyle}
     >
-      {imagesToRender.map((image, index) => (
+      {images.map((image, index) => (
         <div key={index} className="flex size-full items-center justify-center">
           <CardImage {...image} />
         </div>
@@ -199,21 +164,112 @@ export default function CardArtView({
 }
 
 /**
- * CardImage component - renders a single card image or placeholder
+ * A multi-faced card that turns over in 3D when clicked (or activated from the keyboard).
  *
- * Uses Next.js Image component for optimization
- * Maintains aspect ratio using CSS aspect-ratio property
+ * The classic CSS card flip: the card-shaped flip target sets the `perspective`, and inside
+ * it a `preserve-3d` "rotor" holds two stacked faces with `backface-visibility: hidden`, the
+ * back one pre-turned by 180°. Each flip adds another 180° to the rotor, so the card keeps
+ * turning the same way rather than rewinding. Both faces stay mounted, so the back image
+ * has already loaded by the time it's turned over. With reduced motion the flip is instant.
+ *
+ * The "Click to flip" hover overlay is part of each face, so it covers exactly the card
+ * (never the possibly much larger area around it) and turns over with it.
  */
-function CardImage({
-  imageUri,
-  alt,
+function FlippableCard({ faces }: { faces: CardImageProps[] }) {
+  // How many half-turns the card has made; the face showing is `flips % faces.length`.
+  const [flips, setFlips] = useState(0);
+  const n = faces.length;
+  const showingBack = flips % 2 === 1;
+  // The face up now, and the one the next flip reveals. With the usual two faces these
+  // never change slot: the front is always face 0 and the back always face 1.
+  const current = flips % n;
+  const next = (flips + 1) % n;
+  const slots = showingBack ? [next, current] : [current, next];
+  const flip = () => setFlips((f) => f + 1);
+  const { width, height, containerWidth, containerHeight } = faces[0];
+
+  return (
+    <CardShape
+      width={width}
+      height={height}
+      containerWidth={containerWidth}
+      containerHeight={containerHeight}
+    >
+      <div
+        role="button"
+        tabIndex={0}
+        aria-label={`Flip card (showing ${faces[current].alt})`}
+        onClick={flip}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            flip();
+          }
+        }}
+        className="group focus-visible:ring-ring absolute inset-0 cursor-pointer outline-none focus-visible:ring-2"
+        style={{
+          borderRadius: CARD_BORDER_RADIUS,
+          // On the rotor's parent (perspective only applies to direct children), and three
+          // card-heights deep (the card box's height, in units of the size container
+          // around it) so thumbnails and the big view turn over with the same depth.
+          perspective: `calc(min(100cqh, 100cqw * ${height} / ${width}) * 3)`
+        }}
+        data-testid="card-flipper"
+        data-face={current}
+      >
+        <div
+          className="absolute inset-0 transition-transform duration-600 ease-in-out transform-3d motion-reduce:transition-none"
+          style={{ transform: `rotateY(${flips * 180}deg)` }}
+          data-testid="card-flip-rotor"
+        >
+          {slots.map((faceIndex, slot) => (
+            <div
+              key={slot}
+              className="absolute inset-0 backface-hidden"
+              style={slot === 1 ? { transform: "rotateY(180deg)" } : undefined}
+              aria-hidden={slot !== (showingBack ? 1 : 0)}
+            >
+              <CardFace {...faces[faceIndex]} />
+              {/* On each face, so it turns over with the card instead of hanging flat
+                  in front of it mid-flip. */}
+              <div
+                className="pointer-events-none absolute inset-0 flex items-center justify-center bg-gray-700/20 text-center text-lg font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100"
+                style={{ borderRadius: CARD_BORDER_RADIUS }}
+                aria-hidden="true"
+              >
+                Click to flip
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </CardShape>
+  );
+}
+
+/**
+ * CardShape - sizes a card-shaped box inside whatever space its caller gives it.
+ *
+ * The outer box fills that space, which isn't always card-shaped (the details pane hands
+ * it the whole pane). The inner box is the largest card-shaped rectangle that fits,
+ * centred, so rounded corners, overlays and the flip all land on the card itself rather
+ * than a letterboxed area around it. `cq` units measure the outer box (a size container);
+ * in the common case where the outer box already has the card's aspect ratio, the inner
+ * box simply fills it.
+ */
+function CardShape({
   width,
   height,
   containerWidth,
   containerHeight,
-  priority = false
-}: CardImageProps) {
-  // Determine style based on props
+  children
+}: {
+  width: number;
+  height: number;
+  containerWidth?: number | string;
+  containerHeight?: number | string;
+  children: React.ReactNode;
+}) {
   const style: React.CSSProperties = {
     aspectRatio: `${width} / ${height}`,
     // A size container, so the card-shaped inner box below can measure it.
@@ -225,6 +281,47 @@ function CardImage({
   // Default to h-full if no explicit dimensions provided (backward compatibility)
   if (!containerWidth && !containerHeight) style.height = "100%";
 
+  return (
+    <div className="relative" style={style}>
+      <div
+        className="absolute inset-0 m-auto"
+        style={{
+          width: `min(100cqw, 100cqh * ${width} / ${height})`,
+          height: `min(100cqh, 100cqw * ${height} / ${width})`
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * CardImage component - renders a single card image or placeholder
+ *
+ * Uses Next.js Image component for optimization
+ * Maintains aspect ratio using CSS aspect-ratio property
+ */
+function CardImage(props: CardImageProps) {
+  return (
+    <CardShape
+      width={props.width}
+      height={props.height}
+      containerWidth={props.containerWidth}
+      containerHeight={props.containerHeight}
+    >
+      <CardFace {...props} />
+    </CardShape>
+  );
+}
+
+/**
+ * CardFace - one card image filling its (card-shaped) parent, clipped to a real card's
+ * rounded corners: Scryfall scans fill the area outside the corners with white or black.
+ * Shows a placeholder until the image loads, and a "No image available" box if there is
+ * no image or it fails to load.
+ */
+function CardFace({ imageUri, alt, width, height, priority = false }: CardImageProps) {
   // Which source has finished loading (or failed). Keyed by URI rather than a bare
   // boolean so that switching to a different card automatically counts as "not loaded"
   // again without an effect: the placeholder shows the moment the source changes.
@@ -232,66 +329,49 @@ function CardImage({
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const loaded = imageUri !== undefined && loadedSrc === imageUri;
   const failed = imageUri !== undefined && failedSrc === imageUri;
-  const unavailable = !imageUri || failed;
 
-  // The outer box fills whatever its caller gives it, which isn't always card-shaped
-  // (the details pane hands it the whole pane). The inner box is the largest card-shaped
-  // rectangle that fits, centred, so the rounded corners clip the card itself rather
-  // than a letterboxed area around it. `cq` units measure the outer box (a size
-  // container); in the common case where the outer box already has the card's aspect
-  // ratio, the inner box simply fills it.
-  const cardBox: React.CSSProperties = {
-    width: `min(100cqw, 100cqh * ${width} / ${height})`,
-    height: `min(100cqh, 100cqw * ${height} / ${width})`,
-    borderRadius: CARD_BORDER_RADIUS
-  };
+  if (!imageUri || failed) {
+    return (
+      <div
+        className="bg-muted text-foreground/70 absolute inset-0 flex items-center justify-center overflow-hidden border p-4 text-center text-sm"
+        style={{ borderRadius: CARD_BORDER_RADIUS }}
+        data-testid="card-image-unavailable"
+      >
+        No image available{alt !== "" && ` for ${alt}`}
+      </div>
+    );
+  }
 
   // The image is keyed by its URI so a new card never keeps showing the previous card's
   // bitmap while its own is still downloading; the placeholder sits beneath it until
   // `onLoad` fires (next/image also fires it for already-cached images).
   return (
     <div
-      className="relative"
-      style={style}
-      data-testid={unavailable ? undefined : "card-image"}
-      data-loaded={unavailable ? undefined : loaded ? "true" : "false"}
+      className="absolute inset-0 overflow-hidden"
+      style={{ borderRadius: CARD_BORDER_RADIUS }}
+      data-testid="card-image"
+      data-loaded={loaded ? "true" : "false"}
     >
-      <div
+      {!loaded && <CardImagePlaceholder width={width} height={height} />}
+      <Image
+        key={imageUri}
+        src={imageUri}
+        alt={alt}
+        fill
+        // `cover`, not `contain`: the box already has the image's aspect ratio, and a
+        // custom-set image that's slightly off still fills out to the corners.
         className={clsx(
-          "absolute inset-0 m-auto overflow-hidden",
-          unavailable &&
-            "bg-muted text-foreground/70 flex items-center justify-center border p-4 text-center text-sm"
+          "object-cover transition-opacity duration-200",
+          loaded ? "opacity-100" : "opacity-0"
         )}
-        style={cardBox}
-        data-testid={unavailable ? "card-image-unavailable" : undefined}
-      >
-        {unavailable ? (
-          <>No image available{alt !== "" && ` for ${alt}`}</>
-        ) : (
-          <>
-            {!loaded && <CardImagePlaceholder width={width} height={height} />}
-            <Image
-              key={imageUri}
-              src={imageUri}
-              alt={alt}
-              fill
-              // `cover`, not `contain`: the box already has the image's aspect ratio, and
-              // a custom-set image that's slightly off still fills out to the corners.
-              className={clsx(
-                "object-cover transition-opacity duration-200",
-                loaded ? "opacity-100" : "opacity-0"
-              )}
-              sizes="(max-width: 640px) 40vw, (max-width: 1024px) 25vw, 286px"
-              // Same-origin images (custom-set cards, /api/custom-images/…) sit behind the
-              // auth proxy, which the Next optimizer can't pass, so they load directly.
-              unoptimized={imageUri.startsWith("/")}
-              priority={priority}
-              onLoad={() => setLoadedSrc(imageUri)}
-              onError={() => setFailedSrc(imageUri)}
-            />
-          </>
-        )}
-      </div>
+        sizes="(max-width: 640px) 40vw, (max-width: 1024px) 25vw, 286px"
+        // Same-origin images (custom-set cards, /api/custom-images/…) sit behind the
+        // auth proxy, which the Next optimizer can't pass, so they load directly.
+        unoptimized={imageUri.startsWith("/")}
+        priority={priority}
+        onLoad={() => setLoadedSrc(imageUri)}
+        onError={() => setFailedSrc(imageUri)}
+      />
     </div>
   );
 }

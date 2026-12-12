@@ -160,22 +160,18 @@ describe("FillDeckDialog", () => {
     h.collectionCards = [makeCollectionCard("r-mdfc", mdfc)];
     renderDialog(makeDeck([makeEphemeral("e1", mdfc)]));
 
-    // Both faces are rendered (stacked); the front starts visible.
-    const front = screen.getByRole("img", { name: "Delver of Secrets" });
-    const back = screen.getByRole("img", { name: "Insectile Aberration" });
-    // The face wrapper is the image's nearest ancestor carrying the fade opacity.
-    const faceWrapper = (img: HTMLElement) => {
-      let el = img.parentElement!;
-      while (!el.style.opacity) el = el.parentElement!;
-      return el;
-    };
-    expect(faceWrapper(front)).toHaveStyle({ opacity: "1" });
-    expect(faceWrapper(back)).toHaveStyle({ opacity: "0" });
+    // Both faces are rendered (front and back of the card); the front starts face up.
+    expect(screen.getByRole("img", { name: "Delver of Secrets" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "Insectile Aberration", hidden: true })
+    ).toBeInTheDocument();
+    const flipper = screen.getByTestId("card-flipper");
+    expect(flipper).toHaveAttribute("data-face", "0");
 
-    await user.click(front);
+    await user.click(screen.getByRole("img", { name: "Delver of Secrets" }));
 
-    expect(faceWrapper(front)).toHaveStyle({ opacity: "0" });
-    expect(faceWrapper(back)).toHaveStyle({ opacity: "1" });
+    expect(flipper).toHaveAttribute("data-face", "1");
+    expect(screen.getByRole("img", { name: "Insectile Aberration" })).toBeInTheDocument();
     // The wrapping label must not have forwarded the click to the checkbox.
     expect(screen.getByTestId("fill-candidate-r-mdfc")).not.toBeChecked();
   });

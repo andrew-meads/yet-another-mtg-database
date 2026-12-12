@@ -188,10 +188,23 @@ when the clipped box has the card's aspect ratio, and the outer `card-image` box
 always (the selected-card pane hands it the whole pane). So the outer box is a size
 container (`container-type: size`) and an absolutely positioned inner box, sized
 `min(100cqw, 100cqh × w/h)` × `min(100cqh, 100cqw × h/w)` and centred with `m-auto`, is the
-largest card-shaped rectangle that fits; it carries the radius and `overflow-hidden`, and the
-image fills it with `object-cover`. Callers should not put a `bg-*` backdrop directly behind
-a card image, or it shows through the transparent corners. The PDF deck export clips its
-images the same way (see [deck-export.md](deck-export.md)).
+largest card-shaped rectangle that fits (`CardShape`). Inside it each `CardFace` carries the
+radius and `overflow-hidden`, and the image fills it with `object-cover`. Callers should not
+put a `bg-*` backdrop directly behind a card image, or it shows through the transparent
+corners. The PDF deck export clips its images the same way (see
+[deck-export.md](deck-export.md)).
+
+**3D flip:** a `flippable` multi-faced `CardArtView` renders `FlippableCard`, a classic CSS
+card flip inside that card-shaped box. The flip target (`data-testid="card-flipper"`,
+`role="button"`, Enter/Space also flip, `data-face` = face showing) sets a `perspective` of
+three card-heights (in `cq` units, so thumbnails and the big view turn with the same depth;
+it must sit on the rotor's direct parent). Inside it a `transform-3d` rotor
+(`card-flip-rotor`) holds two `backface-hidden` face slots, the back one pre-turned
+`rotateY(180deg)`. Each flip adds 180° to the rotor (so it always turns the same way;
+`motion-reduce` makes it instant), both faces stay mounted (the back image is preloaded),
+and the face turned away is `aria-hidden`. The "Click to flip" hover overlay is part of each
+face, so it covers exactly the card and turns with it. With more than two faces the hidden
+slot always holds the next face.
 
 Tests: jsdom `src/components/__tests__/CardArtView.test.tsx`,
 `src/components/card-details/__tests__/CardDetailsPanel.test.tsx`,

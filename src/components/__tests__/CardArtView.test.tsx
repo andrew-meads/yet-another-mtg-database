@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import React from "react";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import type { SlimMtgCard } from "@/types/MtgCard";
 
 // Drag-and-drop needs a DndProvider; this test is about image loading only.
@@ -140,5 +140,71 @@ describe("CardArtView rounded corners", () => {
     const noArt = { id: "x", name: "Blank" } as unknown as SlimMtgCard;
     render(<CardArtView card={noArt} variant="large" width="100%" height="100%" />);
     expect(screen.getByTestId("card-image-unavailable").style.borderRadius).toBe("4.75% / 3.5%");
+  });
+});
+
+describe("CardArtView 3D flip", () => {
+  const dfc = {
+    id: "dfc",
+    name: "Delver // Insectile",
+    card_faces: [
+      { name: "Delver of Secrets", image_uris: { large: "https://cards.scryfall.io/l/a.jpg" } },
+      { name: "Insectile Aberration", image_uris: { large: "https://cards.scryfall.io/l/b.jpg" } }
+    ]
+  } as unknown as SlimMtgCard;
+
+  function renderFlippable() {
+    render(<CardArtView card={dfc} variant="large" flippable width="100%" height="100%" />);
+    return {
+      flipper: screen.getByTestId("card-flipper"),
+      rotor: screen.getByTestId("card-flip-rotor")
+    };
+  }
+
+  it("turns the card over by another half-turn on each click, always the same way", () => {
+    const { flipper, rotor } = renderFlippable();
+    expect(rotor.style.transform).toBe("rotateY(0deg)");
+
+    fireEvent.click(flipper);
+    expect(rotor.style.transform).toBe("rotateY(180deg)");
+    expect(flipper).toHaveAttribute("data-face", "1");
+
+    fireEvent.click(flipper);
+    expect(rotor.style.transform).toBe("rotateY(360deg)");
+    expect(flipper).toHaveAttribute("data-face", "0");
+  });
+
+  it("puts the back face on the far side of the card and hides it from assistive tech", () => {
+    const { flipper } = renderFlippable();
+    const back = screen.getByRole("img", { name: "Insectile Aberration", hidden: true });
+    const backSlot = back.closest("[aria-hidden]") as HTMLElement;
+    expect(backSlot.style.transform).toBe("rotateY(180deg)");
+    expect(backSlot).toHaveAttribute("aria-hidden", "true");
+    expect(screen.queryByRole("img", { name: "Insectile Aberration" })).not.toBeInTheDocument();
+
+    fireEvent.click(flipper);
+    expect(screen.getByRole("img", { name: "Insectile Aberration" })).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "Delver of Secrets" })).not.toBeInTheDocument();
+  });
+
+  it("flips from the keyboard with Enter or Space", () => {
+    const { flipper } = renderFlippable();
+    expect(flipper).toHaveAttribute("role", "button");
+    expect(flipper).toHaveAccessibleName("Flip card (showing Delver of Secrets)");
+
+    fireEvent.keyDown(flipper, { key: "Enter" });
+    expect(flipper).toHaveAttribute("data-face", "1");
+    fireEvent.keyDown(flipper, { key: " " });
+    expect(flipper).toHaveAttribute("data-face", "0");
+  });
+
+  it("puts the 'Click to flip' overlay on each face, so it covers just the card", () => {
+    const { rotor } = renderFlippable();
+    const overlays = within(rotor).getAllByText("Click to flip");
+    expect(overlays).toHaveLength(2);
+    for (const overlay of overlays) {
+      expect(overlay).toHaveClass("absolute", "inset-0");
+      expect(overlay.style.borderRadius).toBe("4.75% / 3.5%");
+    }
   });
 });
